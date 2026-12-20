@@ -148,7 +148,7 @@ def visualize_report(
     )
     for u, v, d in graph.edges(data=True):
         nx.draw_networkx_edge_labels(
-            graph, pos, ax=ax, edge_labels={(u, v): f"{d['weight']}"},
+            graph, pos, ax=ax, edge_labels={(u, v): f"{round(d['weight'], 2):g}"},
             label_pos=0.5, font_size=12, font_weight="bold",
             font_color="#1d3557", bbox=label_bbox,
         )
@@ -166,10 +166,11 @@ def visualize_report(
         Patch(facecolor="#8AB4D6", edgecolor="#1d3557", label="Other hosts"),
     ]
     ax.legend(handles=legend, loc="upper center",
-              bbox_to_anchor=(0.5, 1.10), ncol=4, frameon=False, fontsize=10)
+              bbox_to_anchor=(0.5, -0.02), ncol=4, frameon=False, fontsize=11)
 
     reachable = "reachable" if metrics.is_reachable else "UNREACHABLE"
-    cost = (f"{metrics.shortest_path_cost:g}" if metrics.is_reachable else "n/a")
+    cost = (f"{round(metrics.shortest_path_cost, 2):g}"
+            if metrics.is_reachable else "n/a")
     ax.set_title(
         f"{spec.name}\n"
         f"Target {reachable} | d(s,t) = {cost} | "

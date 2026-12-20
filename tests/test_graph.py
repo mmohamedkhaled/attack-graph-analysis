@@ -5,9 +5,8 @@
 """Minimal graph-engine smoke tests.
 
 Proves the public import surface, the data model, a single end-to-end
-analysis on a shipped preset, and the CVSS weight derivation bounds. Real
-algorithmic tests (Bellman-Ford traces, Menger equality cross-checks)
-belong here too as the suite grows.
+analysis on a shipped preset, and the CVSS weight derivation bounds. The
+exact numbers quoted in README.md are checked in ``test_results.py``.
 """
 from __future__ import annotations
 
@@ -93,7 +92,7 @@ def test_weight_monotonic_with_difficulty() -> None:
 def test_bundled_default_preset_exists() -> None:
     from attack_graph.cli import _bundled_dir, _default_preset
 
-    bundled = _bundled_dir("data/campus_paper.json")
+    bundled = _bundled_dir("data/campus.json")
     assert bundled is not None and bundled.is_file()
     # The default resolution must point at a real file regardless of cwd.
     assert _default_preset().is_file()

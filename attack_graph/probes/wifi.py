@@ -3,8 +3,8 @@
 
 """WiFi probe -- passive scanning that constructs an attack graph.
 
-Discovers nearby access points by listening to their beacon frames (a passive,
-legal operation -- your phone does the same thing to list networks), then
+Discovers nearby access points by listening to their beacon frames (a passive
+operation -- your phone does the same thing to list networks), then
 builds an attack graph where each AP is a potential entry point weighted by how
 *attackable* it is:
 
@@ -13,8 +13,8 @@ builds an attack graph where each AP is a potential entry point weighted by how
     * a **strong encryption** (WPA2 / WPA3) makes it expensive.
 
 The resulting weight is computed by :func:`wifi_weight` -- a transparent
-formula analogous to the CVSS exploitability model but calibrated for the
-WiFi physical layer.
+formula in the spirit of the CVSS exploitability model. Its coefficients are
+hand-assigned heuristics, not measured values.
 
 What this probe is NOT
 ----------------------
@@ -42,8 +42,8 @@ from ..construction import (
 # --------------------------------------------------------------------------- #
 # WiFi security-posture coefficients (higher = harder to attack = higher weight).
 #
-# These mirror the philosophy of the CVSS exploitability table: a calibrated
-# number per "how hard is this to exploit". Weak crypto -> small coefficient.
+# Hand-assigned, in the spirit of the CVSS exploitability table: one number
+# per "how hard is this to exploit". Weak crypto -> small coefficient.
 # --------------------------------------------------------------------------- #
 WIFI_SECURITY = {
     "open": 0.10,   # no encryption -- trivial to join
@@ -80,15 +80,11 @@ class AccessPoint:
         if not self.security.strip() or self.security.lower() in ("open", "--"):
             return "open"
         tokens = re.findall(r"[A-Za-z0-9.\-]+", self.security)
-        found = [_SECURITY_TOKEN_MAP.get(t.lower()) for t in tokens]
-        # Pick the strongest present.
-        order = ["wpa3", "wpa2", "802.1x", "wpa1", "wep"]
-        for sec in order:
+        found = {_SECURITY_TOKEN_MAP.get(t.lower()) for t in tokens}
+        # Pick the strongest present ("802.1x" is already mapped to "wpa2").
+        for sec in ("wpa3", "wpa2", "wpa1", "wep"):
             if sec in found:
-                return "wpa3" if sec == "wpa3" else (
-                    "wpa2" if sec in ("wpa2", "802.1x") else
-                    "wpa1" if sec == "wpa1" else "wep"
-                )
+                return sec
         return "wpa2"  # unknown-but-present security: assume strong
 
 
@@ -152,10 +148,9 @@ def _parse_nmcli_terse(line: str) -> Optional[AccessPoint]:
 
 
 def _run_nmcli(iface: Optional[str], rescan: bool) -> str:
-    args = ["nmcli"]
-    if iface:
-        args += ["--fields", "all"]
-    args += ["-t", "-f", "BSSID,SSID,FREQ,CHAN,SIGNAL,SECURITY", "dev", "wifi", "list"]
+    # Field order must match _parse_nmcli_terse.
+    args = ["nmcli", "-t", "-f", "BSSID,SSID,FREQ,CHAN,SIGNAL,SECURITY",
+            "dev", "wifi", "list"]
     if iface:
         args += ["ifname", iface]
     if rescan:
@@ -275,6 +270,10 @@ def from_wifi_scan(
     The ``AP -> foothold`` edge is *inferred* (the interior of the LAN behind
     the AP is unknown). The cheapest path therefore reveals the easiest
     network to breach; the hotspot detector flags the weakest APs.
+
+    With ``dedupe_by_ssid`` only the first AP listed for each network name is
+    kept (e.g. one band of a dual-band router). Hidden networks are never
+    merged with each other; they are keyed by BSSID instead.
     """
     builder = GraphBuilder(
         name="WiFi Attack Surface",
@@ -290,11 +289,12 @@ def from_wifi_scan(
     )
     builder.add_host(target, role=target_role, observed=False)
 
-    seen_ssids = set()
+    seen_keys = set()
     for ap in aps:
-        if dedupe_by_ssid and ap.ssid in seen_ssids:
+        key = ap.ssid if ap.ssid != "<hidden>" else ap.bssid
+        if dedupe_by_ssid and key in seen_keys:
             continue
-        seen_ssids.add(ap.ssid)
+        seen_keys.add(key)
         node = ap.ssid if ap.ssid != "<hidden>" else ap.bssid
         role = (f"AP {ap.ssid} [{ap.security or 'open'}, sig {ap.signal}, "
                 f"ch {ap.channel}]")
@@ -311,7 +311,7 @@ def from_wifi_scan(
         )
     return builder.build(
         description=(
-            f"Constructed from a live WiFi scan of {len(seen_ssids)} AP(s). "
+            f"Constructed from a WiFi scan of {len(seen_keys)} AP(s). "
             "Scanner->AP edges are observed (signal+security weight); "
             "AP->foothold edges are inferred (unknown LAN interior)."
         )

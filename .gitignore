@@ -107,6 +107,8 @@ plots/
 wifi_scan*.txt
 nmcli_*.txt
 nmap_*.xml
+# ...except the synthetic sample used by the README and tests.
+!discovery/nmap_sample.xml
 *.nmap
 
 # Local graph / construction configs that may contain real hostnames.

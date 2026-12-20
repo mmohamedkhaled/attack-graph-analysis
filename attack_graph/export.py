@@ -19,7 +19,7 @@ All node and edge attributes survive the export: node ``role`` (and the
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 
 import networkx as nx
 
@@ -103,7 +103,7 @@ def write_json(spec: GraphSpec, path: Union[str, Path]) -> Path:
 
 
 def export(spec: GraphSpec, path: Union[str, Path],
-           fmt: str = None) -> Path:  # noqa: B008 (None default is intentional)
+           fmt: Optional[str] = None) -> Path:
     """Export ``spec`` to ``path``, choosing the format from the extension.
 
     Parameters

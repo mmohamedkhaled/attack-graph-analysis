@@ -14,8 +14,6 @@ from __future__ import annotations
 import subprocess
 import sys
 
-import pytest
-
 from attack_graph import __version__
 from attack_graph.cli import build_parser
 
@@ -35,8 +33,7 @@ def test_build_parser_returns_argument_parser() -> None:
     assert parser.prog == "aga"
 
 
-@pytest.mark.parametrize("flag", ["--help", "-h"])
-def test_parser_advertises_help(flag: str) -> None:
+def test_parser_advertises_help() -> None:
     # build_parser() must succeed and the formatted help must mention the tool.
     text = build_parser().format_help()
     assert "usage:" in text.lower()

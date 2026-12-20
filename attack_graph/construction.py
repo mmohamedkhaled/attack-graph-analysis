@@ -36,7 +36,7 @@ import json
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from .models import Edge, GraphSpec
 
@@ -261,7 +261,7 @@ def _template_flatlan() -> GraphBuilder:
     return b
 
 
-TEMPLATES: Dict[str, callable] = {
+TEMPLATES: Dict[str, Callable[[], GraphBuilder]] = {
     "3-tier-webapp": _template_3tier,
     "dmz-internal": _template_dmz,
     "flat-lan": _template_flatlan,
@@ -274,9 +274,10 @@ TEMPLATES: Dict[str, callable] = {
 def from_template(name: str, kind: str = "security") -> ConstructedGraph:
     """Build a graph from a named topology template (zero access).
 
-    Every node/edge is *inferred* -- the template is a hypothesis about a
-    typical architecture, not a measurement. Useful when you have no access at
-    all and need a starting point to reason about.
+    The template is a hypothesis about a typical architecture, not a
+    measurement: its interior nodes and edges are tagged *inferred*, and only
+    the externally visible entry points are tagged *observed*. Useful when you
+    have no access at all and need a starting point to reason about.
     """
     if name not in TEMPLATES:
         raise ValueError(
@@ -287,7 +288,7 @@ def from_template(name: str, kind: str = "security") -> ConstructedGraph:
     return builder.build(
         description=(
             f"Constructed from template '{name}' with NO access. "
-            "All nodes/edges are inferred -- treat results as a hypothesis."
+            "The interior is inferred -- treat results as a hypothesis."
         )
     )
 

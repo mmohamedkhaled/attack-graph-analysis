@@ -1,6 +1,6 @@
 {
-  "name": "Campus Network (paper)",
-  "description": "The university campus network from the research paper: a directed weighted DAG of exploit transitions from the public web server to the records database. Converges on Bellman-Ford iteration 2 with d(s,t)=11; min vertex cut = {v4, v5}.",
+  "name": "Campus Network",
+  "description": "The university campus network from the original course project: a directed weighted DAG of exploit transitions from the public web server to the records database. Bellman-Ford converges on iteration 2 with d(s,t)=11. The minimum vertex cut has size 2; five different cuts of that size exist, and the course project uses {v4, v5}.",
   "source": "s",
   "target": "t",
   "vertices": ["s", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "t"],

@@ -1,6 +1,6 @@
 {
   "name": "Campus Network (CVSS-weighted)",
-  "description": "Same topology as the paper's campus network, but every edge weight is DERIVED from a CVSS v3.1 Exploitability vector instead of being hand-picked. Each transition is modelled as a realistic exploit (remote RCE, phishing, lateral movement, AD compromise, etc.), so the resulting weights are auditable rather than arbitrary. Compare against campus_paper.json to see the rigorous vs. simplified weighting.",
+  "description": "Same topology as the course project's campus network, but every edge weight is DERIVED from a CVSS v3.1 Exploitability vector instead of being hand-picked. Each transition is modelled as a realistic exploit (remote RCE, phishing, lateral movement, AD compromise, etc.), so the resulting weights are auditable rather than arbitrary. Compare against campus.json to see the rigorous vs. simplified weighting.",
   "source": "s",
   "target": "t",
   "vertices": ["s", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "t"],

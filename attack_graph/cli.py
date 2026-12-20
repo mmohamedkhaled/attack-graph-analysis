@@ -61,7 +61,14 @@ from attack_graph.probes.wifi import (
     from_wifi_scan,
     scan_wifi,
 )
-from attack_graph.weights import CVSS3_METRICS, CVSS3_VALUE_NAMES, derive_weight
+from attack_graph.weights import (
+    CVSS3_METRIC_NAMES,
+    CVSS3_METRICS,
+    CVSS3_VALUE_NAMES,
+    EXPLOITABILITY_MAX,
+    EXPLOITABILITY_MIN,
+    derive_weight,
+)
 
 
 # Resolve presets from the *bundled* package data (attack_graph/data/) so the
@@ -90,11 +97,11 @@ def _default_graphs_dir() -> Path:
 
 
 def _default_preset() -> Path:
-    """The paper's campus network -- the graph analysed by a bare ``aga``."""
-    cwd_preset = Path.cwd() / "graphs" / "campus_paper.json"
+    """The course project's campus network -- the graph analysed by a bare ``aga``."""
+    cwd_preset = Path.cwd() / "graphs" / "campus.json"
     if cwd_preset.is_file():
         return cwd_preset
-    bundled = _bundled_dir("data/campus_paper.json")
+    bundled = _bundled_dir("data/campus.json")
     if bundled and bundled.is_file():
         return bundled
     return cwd_preset
@@ -102,17 +109,6 @@ def _default_preset() -> Path:
 
 DEFAULT_GRAPHS_DIR = _default_graphs_dir()
 DEFAULT_PRESET = _default_preset()
-
-# Theoretical bounds of the CVSS Exploitability sub-score, used only to
-# annotate the --explain-cvss trace.
-_EMAX = 8.22 * (
-    CVSS3_METRICS["AV"]["N"] * CVSS3_METRICS["AC"]["L"]
-    * CVSS3_METRICS["PR"]["N"] * CVSS3_METRICS["UI"]["N"]
-)
-_EMIN = 8.22 * (
-    CVSS3_METRICS["AV"]["P"] * CVSS3_METRICS["AC"]["H"]
-    * CVSS3_METRICS["PR"]["H"] * CVSS3_METRICS["UI"]["R"]
-)
 
 
 # --------------------------------------------------------------------------- #
@@ -151,7 +147,9 @@ def print_report(report: SecurityReport) -> None:
         print(f"  Tied shortest paths   = {m.num_shortest_paths}")
         for i, p in enumerate(m.shortest_paths, 1):
             print(f"     {i}. {_short_path(p)}")
-        print(f"  Total attack paths    = {m.num_attack_paths}")
+        capped = " (enumeration cap reached; lower bound)" \
+            if m.attack_paths_capped else ""
+        print(f"  Total attack paths    = {m.num_attack_paths}{capped}")
 
     cvss_edges = [e for e in spec.edges if e.cvss]
     if cvss_edges:
@@ -169,8 +167,16 @@ def print_report(report: SecurityReport) -> None:
     print(f"  Min edge cut               = {m.min_edge_cut_size}")
     if m.cut_node_betweenness:
         print(f"  Cut-node betweenness       = {m.cut_node_betweenness}")
-    print(f"  Menger equality holds      : "
-          f"{m.max_vertex_disjoint_paths == m.min_vertex_cut_size}")
+    # Three independent computations of the same number (Menger's Theorem):
+    # NetworkX disjoint paths, NetworkX node cut, explicit vertex splitting.
+    if m.source_target_adjacent:
+        print("  Vertex-splitting max-flow  = n/a (source and target adjacent)")
+        print("  Menger equality holds      : n/a (needs non-adjacent s, t)")
+    else:
+        print(f"  Vertex-splitting max-flow  = {m.vertex_split_cut_size}")
+        menger_ok = (m.max_vertex_disjoint_paths == m.min_vertex_cut_size
+                     == m.vertex_split_cut_size)
+        print(f"  Menger equality holds      : {menger_ok}")
 
     print(_box("SECURITY SCORE"))
     print(f"  Composite score : {report.score:>6} / 100     GRADE: {report.grade}")
@@ -247,12 +253,7 @@ def explain_cvss(vector: str) -> int:
     print(_box(f"CVSS WEIGHT DERIVATION  --  {vector}"))
     print("  Step 1 -- CVSS v3.1 Exploitability metrics (official values):")
     for metric_code, value in metrics.items():
-        name = {
-            "AV": "Attack Vector",
-            "AC": "Attack Complexity",
-            "PR": "Privileges Required",
-            "UI": "User Interaction",
-        }[metric_code]
+        name = CVSS3_METRIC_NAMES[metric_code]
         numeric = CVSS3_METRICS[metric_code][value]
         print(
             f"     {metric_code} ({name:<20}) = "
@@ -261,10 +262,11 @@ def explain_cvss(vector: str) -> int:
 
     print("\n  Step 2 -- CVSS Exploitability sub-score  E = 8.22 * AV * AC * PR * UI")
     print(f"     E = {derivation.exploitability:.4f}   "
-          f"(range [{_EMIN:.3f}, {_EMAX:.3f}])")
+          f"(range [{EXPLOITABILITY_MIN:.3f}, {EXPLOITABILITY_MAX:.3f}])")
 
     print("\n  Step 3 -- Normalise to [0,1] and invert into a difficulty:")
-    print(f"     normalised = (E - {_EMIN:.3f}) / ({_EMAX:.3f} - {_EMIN:.3f})"
+    e_min, e_max = EXPLOITABILITY_MIN, EXPLOITABILITY_MAX
+    print(f"     normalised = (E - {e_min:.3f}) / ({e_max:.3f} - {e_min:.3f})"
           f" = {derivation.normalized:.4f}   (1 = easiest)")
     print(f"     difficulty = 1 - normalised = {derivation.difficulty:.4f}   "
           f"(1 = hardest)")
@@ -330,7 +332,7 @@ def build_parser() -> argparse.ArgumentParser:
         "config",
         nargs="?",
         default=str(DEFAULT_PRESET),
-        help="Path to a JSON graph config (default: the paper's campus network).",
+        help="Path to a JSON graph config (default: the course project's campus network).",
     )
     parser.add_argument(
         "--dir",
@@ -623,8 +625,6 @@ def main(argv=None) -> int:
             except Exception as exc:
                 print(f"  {path.name:<32} [load error: {exc}]")
         return 0
-
-    out_dir = Path("plots")
 
     # --- batch mode -------------------------------------------------------
     if args.directory:

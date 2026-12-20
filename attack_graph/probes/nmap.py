@@ -9,8 +9,8 @@ hosts, their open ports, and the services they run. This module parses nmap's
 XML output (``nmap -oX``) into structured host/port records and builds an
 attack graph weighted by each host's **service-based attackability**.
 
-The weighting follows the same philosophy as the CVSS and WiFi models: a
-calibrated coefficient per service, combined by the *weakest-link* rule (a host
+The weighting follows the same idea as the CVSS and WiFi models: a
+hand-assigned coefficient per service, combined by the *weakest-link* rule (a host
 is only as hard to breach as its easiest-to-exploit exposed service). A box
 running ``telnet``/``ftp`` is therefore nearly free; a box exposing only
 ``ssh`` is expensive.
@@ -40,19 +40,21 @@ from ..construction import (
 )
 
 #: Attackability coefficient per common service (higher = easier to exploit).
-#: Calibrated from historical exposure and default-credential / vuln history;
-#: same spirit as the CVSS and WiFi coefficient tables.
+#: These values are hand-assigned heuristics (cleartext and legacy services
+#: high, hardened services low). They are NOT fitted to any dataset.
 SERVICE_ATTACKABILITY = {
     # legacy / cleartext -- trivial
     "telnet": 0.95, "ftp": 0.85, "rsh": 0.95, "rlogin": 0.95, "rexec": 0.95,
     # remote-display / management -- often misconfigured
     "vnc": 0.80, "xdmcp": 0.80, "x11": 0.85,
     # databases exposed to the network -- high value, frequent default creds
-    "mysql": 0.78, "postgresql": 0.75, "ms-sql": 0.78, "oracle": 0.75,
+    "mysql": 0.78, "postgresql": 0.75, "ms-sql": 0.78, "ms-sql-s": 0.78,
+    "oracle": 0.75,
     "redis": 0.82, "mongodb": 0.82, "cassandra": 0.75, "elasticsearch": 0.80,
     # file/print + directory -- high-value lateral and info-leak targets
     "microsoft-ds": 0.72, "smb": 0.72, "netbios-ssn": 0.72, "microsoft-rdp": 0.68,
-    "rdp": 0.68, "ldap": 0.65, "snmp": 0.72, "nfs": 0.70, "ipp": 0.65,
+    "rdp": 0.68, "ms-wbt-server": 0.68,  # nmap's service name for RDP
+    "ldap": 0.65, "snmp": 0.72, "nfs": 0.70, "ipp": 0.65,
     # mail / web -- moderate
     "smtp": 0.50, "pop3": 0.52, "imap": 0.52, "http": 0.55, "http-alt": 0.55,
     "http-proxy": 0.60, "socks": 0.60,
@@ -108,23 +110,31 @@ class NmapHost:
 # --------------------------------------------------------------------------- #
 # Parsing.
 # --------------------------------------------------------------------------- #
-def _looks_like_path(s: str) -> bool:
-    return ("\n" not in s) and (
-        s.lstrip().startswith("<") is False and Path(s).exists()
-    )
-
-
 def parse_nmap_xml(source: Union[str, Path]) -> List[NmapHost]:
     """Parse nmap XML (a file path or a raw XML string) into hosts.
 
-    Only ``up`` hosts with at least one ``open`` port are returned as attack
-    surface; everything else is noise for graph construction.
+    Every host with an IP address is returned, together with its ``open``
+    ports only. Filtering to ``up`` hosts with open ports happens later, in
+    :func:`from_nmap`.
+
+    Raises
+    ------
+    FileNotFoundError
+        If ``source`` looks like a path but the file does not exist.
+    ValueError
+        If the XML is malformed.
     """
-    if isinstance(source, Path) or (isinstance(source, str) and Path(source).exists()):
-        tree = ET.parse(Path(source))
-        root = tree.getroot()
-    else:
-        root = ET.fromstring(source)
+    is_xml_text = isinstance(source, str) and source.lstrip().startswith("<")
+    try:
+        if is_xml_text:
+            root = ET.fromstring(source)
+        else:
+            path = Path(source)
+            if not path.is_file():
+                raise FileNotFoundError(f"nmap XML file not found: {path}")
+            root = ET.parse(path).getroot()
+    except ET.ParseError as exc:
+        raise ValueError(f"Malformed nmap XML: {exc}") from exc
 
     hosts: List[NmapHost] = []
     for h in root.iter("host"):
@@ -197,8 +207,8 @@ def host_weight(host: NmapHost) -> float:
 
     Weakest-link rule: the host is only as hard as its easiest exposed service,
     so we take the *maximum* service attackability and invert it into a cost on
-    the toolkit's 1..10 scale. A box with nothing open is unreachable (returns
-    10, the hardest).
+    the toolkit's 1..10 scale. A host with no open ports gets 10, the
+    hardest (note that :func:`from_nmap` leaves such hosts out entirely).
     """
     if not host.ports:
         return 10.0

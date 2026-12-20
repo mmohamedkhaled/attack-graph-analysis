@@ -33,7 +33,7 @@ secure and the score is forced to 100 (grade A).
 
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import networkx as nx
 
@@ -54,8 +54,11 @@ from .models import (
 class ScoringConfig:
     """Weights and penalties for the composite score.
 
-    All penalties are applied as ``max(0, 100 - penalty * excess)`` where
-    ``excess`` is the value *above the best case*.
+    Path penalties are applied as ``max(0, 100 - penalty * excess)`` where
+    ``excess`` is the count above one (the best reachable case). The cut
+    penalty is applied to the full cut size: ``max(0, 100 - 30 * |C*|)``.
+    ``COST_SCALE`` is an absolute number, so the attack cost sub-score depends
+    on the units of the edge weights.
     """
 
     WEIGHT_ATTACK_COST = 0.35
@@ -68,6 +71,9 @@ class ScoringConfig:
     CUT_PENALTY = 30.0             # per vertex in the minimum vertex cut
     ATTACK_PATH_PENALTY = 12.0     # per attack path beyond the first
 
+
+# Upper bound on enumerated simple s-t paths (enumeration is exponential).
+ATTACK_PATH_CAP = 5000
 
 # Letter-grade thresholds (>= threshold).
 _GRADE_BOUNDS: List[Tuple[float, str]] = [
@@ -98,20 +104,18 @@ def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
     graph = build_digraph(spec)
     edges = [(u, v, d["weight"]) for u, v, d in graph.edges(data=True)]
 
-    dist, _, _, has_neg_cycle = shortest_paths.bellman_ford(
+    # GraphSpec.validate() rejects non-positive weights, so no negative cycle
+    # can exist here and the negative-cycle flag is not needed.
+    dist, _, _, _ = shortest_paths.bellman_ford(
         spec.vertices, edges, spec.source, verbose=False
     )
-    if has_neg_cycle:
-        # Attack costs could be driven arbitrarily negative -- treat as a
-        # critical misconfiguration but keep the analysis running.
-        pass
 
     is_reachable = dist[spec.target] != float("inf")
     shortest_cost = dist[spec.target] if is_reachable else None
     sp = shortest_paths.all_shortest_paths(dist, edges, spec.source, spec.target)
 
     attack_paths = shortest_paths.all_attack_paths(
-        graph, spec.source, spec.target
+        graph, spec.source, spec.target, cap=ATTACK_PATH_CAP
     )
 
     max_k, disjoint = connectivity.max_vertex_disjoint_paths(
@@ -119,11 +123,20 @@ def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
     )
     cut = connectivity.min_vertex_cut(graph, spec.source, spec.target)
     edge_cut = connectivity.min_edge_cut_size(graph, spec.source, spec.target)
+    # If s -> t is a direct edge, no set of vertices can separate them, so
+    # Menger's vertex form does not apply and the cut values are not meaningful.
+    adjacent = graph.has_edge(spec.source, spec.target)
+    split_cut_value, _ = connectivity.vertex_splitting_min_cut(
+        graph, spec.source, spec.target
+    )
 
-    # Count the distinct minimum vertex cuts (only for small graphs; the
-    # exhaustive search is exponential, so guard it).
-    num_min_cuts = 1
-    if cut and len(spec.vertices) <= 20 and len(cut) <= 5:
+    # Count the distinct minimum vertex cuts. The exhaustive search is
+    # exponential, so it only runs on small graphs; otherwise the count is
+    # reported as unknown (None) instead of guessed.
+    num_min_cuts: Optional[int] = 1 if cut else 0
+    if cut and not (len(spec.vertices) <= 20 and len(cut) <= 5):
+        num_min_cuts = None
+    elif cut:
         _, alternatives = connectivity.all_minimum_vertex_cuts(
             graph, spec.source, spec.target, max_size=len(cut)
         )
@@ -139,7 +152,7 @@ def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
 
     return SecurityMetrics(
         is_reachable=is_reachable,
-        shortest_path_cost=(shortest_cost if shortest_cost is not None else None),
+        shortest_path_cost=shortest_cost,
         num_shortest_paths=len(sp),
         num_attack_paths=len(attack_paths),
         shortest_paths=sp,
@@ -152,6 +165,9 @@ def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
         cut_node_betweenness=cut_betweenness,
         density=round(density, 4),
         is_dag=nx.is_directed_acyclic_graph(graph),
+        vertex_split_cut_size=None if adjacent else int(split_cut_value),
+        source_target_adjacent=adjacent,
+        attack_paths_capped=len(attack_paths) >= ATTACK_PATH_CAP,
     )
 
 
@@ -259,10 +275,21 @@ def _build_findings(spec: GraphSpec, metrics: SecurityMetrics,
         )
 
     if metrics.num_attack_paths > 3:
+        count = (
+            f"at least {metrics.num_attack_paths}"
+            if metrics.attack_paths_capped else str(metrics.num_attack_paths)
+        )
         findings.append(
-            f"High path multiplicity: {metrics.num_attack_paths} distinct "
+            f"High path multiplicity: {count} distinct "
             f"{kind.path_term}s exist. Consider network segmentation to prune "
             f"routes."
+        )
+
+    if metrics.source_target_adjacent:
+        findings.append(
+            f"The {kind.source_term} '{spec.source}' has a direct edge to the "
+            f"{kind.target_term} '{spec.target}', so no set of vertices can "
+            f"separate them. The vertex cut figures below do not apply."
         )
 
     findings.append(
@@ -273,7 +300,12 @@ def _build_findings(spec: GraphSpec, metrics: SecurityMetrics,
         f"{kind.path_term}. These are the highest-priority mitigations."
     )
 
-    if metrics.num_min_vertex_cuts > 1:
+    if metrics.num_min_vertex_cuts is None:
+        findings.append(
+            "The graph is too large to count every minimum vertex cut; other "
+            "minimum cuts of the same size may exist."
+        )
+    elif metrics.num_min_vertex_cuts > 1:
         findings.append(
             f"{metrics.num_min_vertex_cuts} distinct minimum vertex cuts of "
             f"size {metrics.min_vertex_cut_size} exist (the one above is one "
@@ -285,7 +317,7 @@ def _build_findings(spec: GraphSpec, metrics: SecurityMetrics,
             f"A large minimum cut ({metrics.min_vertex_cut_size}) means many "
             f"{kind.vertex_term}s must be {kind.mitigate_verb}ed "
             f"simultaneously to fully disconnect the {kind.target_term} -- "
-            f"priorise defence-in-depth and monitoring instead."
+            f"prioritise defence-in-depth and monitoring instead."
         )
 
     if metrics.cut_node_betweenness:

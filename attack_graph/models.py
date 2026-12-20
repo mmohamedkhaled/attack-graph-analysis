@@ -101,11 +101,21 @@ class SecurityMetrics:
     disjoint_paths: List[List[str]]
     min_vertex_cut: Set[str]
     min_vertex_cut_size: int
-    num_min_vertex_cuts: int        # how many distinct minimum cuts exist
+    # How many distinct minimum cuts exist; None when the graph is too large
+    # for the exhaustive count (see security.compute_metrics).
+    num_min_vertex_cuts: Optional[int]
     min_edge_cut_size: int
     cut_node_betweenness: Dict[str, float]
     density: float
     is_dag: bool
+    # Independent cross-check of |C*| from the explicit vertex-splitting
+    # max-flow (connectivity.vertex_splitting_min_cut). None when s and t are
+    # directly connected, because then no vertex cut exists.
+    vertex_split_cut_size: Optional[int] = 0
+    source_target_adjacent: bool = False
+    # True when path enumeration hit its cap, so num_attack_paths is a
+    # lower bound rather than an exact count.
+    attack_paths_capped: bool = False
 
 
 @dataclass

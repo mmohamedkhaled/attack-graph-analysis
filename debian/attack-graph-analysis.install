@@ -1,5 +1,4 @@
-# Install the man page.
-aga.1 /usr/share/man/man1/
+# The man page is installed by dh_installman (see the .manpages file).
 
 # Shell completions (named after the command, `aga`).
 completions/aga.bash /usr/share/bash-completion/completions/aga

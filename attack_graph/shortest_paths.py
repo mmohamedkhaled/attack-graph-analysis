@@ -7,9 +7,9 @@ The Bellman-Ford implementation here is deliberately *not* a NetworkX shortcut:
 it follows the textbook relaxation loop and additionally
 
 * runs an iteration-by-iteration trace when ``verbose=True`` (useful for
-  reproducing a paper's convergence table), and
+  reproducing the course project's convergence table), and
 * detects negative-weight cycles (so the toolkit works on arbitrary graphs,
-  not just the paper's DAG).
+  not just the course project's DAG).
 """
 
 from __future__ import annotations
@@ -138,7 +138,3 @@ def all_attack_paths(
             break
     return paths
 
-
-def path_cost(path: List[str], graph: nx.DiGraph) -> float:
-    """Total weight along a vertex path in ``graph``."""
-    return sum(graph[path[i]][path[i + 1]]["weight"] for i in range(len(path) - 1))

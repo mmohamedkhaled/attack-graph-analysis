@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SYNTHETIC sample of `nmap -sV -oX` output, written by hand for offline demos
+  and tests. It is NOT a real scan. Addresses use the RFC 5737 documentation
+  range (192.0.2.0/24) and hostnames use the reserved .example domain.
+-->
+<nmaprun scanner="nmap" args="nmap -sV -oX nmap_sample.xml 192.0.2.0/24" version="7.94">
+  <host>
+    <status state="up"/>
+    <address addr="192.0.2.10" addrtype="ipv4"/>
+    <hostnames><hostname name="legacy-nas.example" type="PTR"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="23"><state state="open"/><service name="telnet"/></port>
+      <port protocol="tcp" portid="80"><state state="open"/><service name="http" product="lighttpd" version="1.4"/></port>
+    </ports>
+  </host>
+  <host>
+    <status state="up"/>
+    <address addr="192.0.2.20" addrtype="ipv4"/>
+    <hostnames><hostname name="db.example" type="PTR"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="22"><state state="open"/><service name="ssh" product="OpenSSH" version="9.6"/></port>
+      <port protocol="tcp" portid="3306"><state state="open"/><service name="mysql" product="MySQL" version="8.0"/></port>
+    </ports>
+  </host>
+  <host>
+    <status state="up"/>
+    <address addr="192.0.2.30" addrtype="ipv4"/>
+    <hostnames><hostname name="fileserver.example" type="PTR"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="139"><state state="open"/><service name="netbios-ssn"/></port>
+      <port protocol="tcp" portid="445"><state state="open"/><service name="microsoft-ds"/></port>
+      <port protocol="tcp" portid="3389"><state state="open"/><service name="ms-wbt-server"/></port>
+    </ports>
+  </host>
+  <host>
+    <status state="up"/>
+    <address addr="192.0.2.40" addrtype="ipv4"/>
+    <hostnames><hostname name="bastion.example" type="PTR"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="22"><state state="open"/><service name="ssh" product="OpenSSH" version="9.6"/></port>
+      <port protocol="tcp" portid="443"><state state="filtered"/><service name="https"/></port>
+    </ports>
+  </host>
+  <host>
+    <status state="up"/>
+    <address addr="192.0.2.50" addrtype="ipv4"/>
+    <ports>
+      <port protocol="tcp" portid="80"><state state="closed"/><service name="http"/></port>
+    </ports>
+  </host>
+  <host>
+    <status state="down"/>
+    <address addr="192.0.2.60" addrtype="ipv4"/>
+  </host>
+</nmaprun>

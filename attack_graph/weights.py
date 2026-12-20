@@ -11,9 +11,10 @@ This module answers the central modelling question of the project:
 The answer adopted here is: **the weight of an edge is the effort an attacker
 must expend to traverse it, and that effort is derived from the exploit's CVSS
 v3.1 Exploitability metrics** (Attack Vector, Attack Complexity, Privileges
-Required, User Interaction).  Each weight is therefore not a guessed integer
-but a *traceable, auditable* value: it can be reproduced from a public CVE
-record and explained factor by factor.
+Required, User Interaction).  Given a CVSS vector, each weight is
+reproducible and can be explained factor by factor. The vector itself must
+still be chosen by the person who models the edge (or taken from a CVE
+record, when one exists).
 
 Why CVSS?
 ---------
@@ -31,8 +32,8 @@ Attack-graph edge weights should rise with each of those factors.  CVSS gives
 us calibrated numeric values for all of them, so we reuse its formula rather
 than inventing a private rubric.
 
-The derivation (three steps)
-----------------------------
+The derivation
+--------------
 1. **CVSS Exploitability** -- the official v3.1 formula:
 
        E = 8.22 * AV * AC * PR * UI
@@ -55,19 +56,20 @@ The derivation (three steps)
        weight     = W_min + (W_max - W_min) * difficulty
 
    By default ``W_min = 1`` and ``W_max = 10`` (overridable), so weights land
-   on a clean 1..10 scale comparable to the paper's 1..5 integers but with a
-   far wider, better-calibrated spread.
+   on a 1..10 scale. This scale is a modelling choice: absolute costs on it
+   are not comparable with the course project's hand-picked 1..5 integers.
 
 Worked intuition (sanity checks)
 --------------------------------
     * AV:N/AC:L/PR:N/UI:N  (trivial remote RCE)            -> weight 1.00
-    * AV:N/AC:L/PR:N/UI:R  (phishing, needs a click)       -> weight 3.52
+    * AV:N/AC:L/PR:N/UI:R  (phishing, needs a click)       -> weight 3.51
     * AV:A/AC:L/PR:L/UI:N  (adjacent net, low priv)        -> weight 5.35
     * AV:L/AC:H/PR:H/UI:N  (local exploit needing admin)   -> weight 9.20
     * AV:P/AC:H/PR:H/UI:R  (physical + user interaction)   -> weight 10.0
 
-These match common-sense security reasoning, which is the whole point: the
-numbers are no longer arbitrary, they are *defensible*.
+The ordering matches common-sense security reasoning. The CVSS coefficients
+are published values; the choice of CVSS vector for each edge, and the linear
+mapping onto 1..10, are modelling decisions made by the graph author.
 
 References
 ----------
@@ -125,12 +127,12 @@ _CVSS_EXPLOITABILITY_CONSTANT = 8.22
 # Theoretical bounds of the Exploitability sub-score, used for normalisation.
 #   E_max = easiest exploit  (AV:N/AC:L/PR:N/UI:N)
 #   E_min = hardest exploit  (AV:P/AC:H/PR:H/UI:R)
-_EXPLOITABILITY_MAX = (
+EXPLOITABILITY_MAX = (
     _CVSS_EXPLOITABILITY_CONSTANT
     * CVSS3_METRICS["AV"]["N"] * CVSS3_METRICS["AC"]["L"]
     * CVSS3_METRICS["PR"]["N"] * CVSS3_METRICS["UI"]["N"]
 )  # ~ 3.887
-_EXPLOITABILITY_MIN = (
+EXPLOITABILITY_MIN = (
     _CVSS_EXPLOITABILITY_CONSTANT
     * CVSS3_METRICS["AV"]["P"] * CVSS3_METRICS["AC"]["H"]
     * CVSS3_METRICS["PR"]["H"] * CVSS3_METRICS["UI"]["R"]
@@ -211,7 +213,7 @@ class WeightDerivation:
 
     Stored on the edge so that *every number in the graph can be explained*
     -- a reviewer can see exactly which CVSS metric pushed a weight up or
-    down.  This is what makes the weighting defensible for a research paper.
+    down.
     """
 
     cvss_vector: str              # original vector, e.g. "AV:N/AC:L/PR:N/UI:N"
@@ -264,11 +266,11 @@ def derive_weight(
     metrics = parse_cvss_vector(cvss_vector)
     exploitability = cvss_exploitability(metrics)
 
-    span = _EXPLOITABILITY_MAX - _EXPLOITABILITY_MIN
+    span = EXPLOITABILITY_MAX - EXPLOITABILITY_MIN
     # Clamp guards against tiny floating-point excursions at the endpoints.
     normalized = max(
         0.0,
-        min(1.0, (exploitability - _EXPLOITABILITY_MIN) / span),
+        min(1.0, (exploitability - EXPLOITABILITY_MIN) / span),
     )
     difficulty = 1.0 - normalized
     weight = w_min + (w_max - w_min) * difficulty
@@ -286,7 +288,7 @@ def derive_weight(
 def derive_edge_weight(cvss_vector: str) -> float:
     """Convenience: return *just* the derived weight (rounded to 2 dp).
 
-    This is the hook the JSON loader uses when an edge specifies a CVSS
-    vector but no explicit ``weight``.
+    Note: the JSON loader (:mod:`attack_graph.graph_io`) calls
+    :func:`derive_weight` directly and keeps the unrounded weight.
     """
     return round(derive_weight(cvss_vector).weight, 2)

@@ -36,5 +36,5 @@ def graphs_dir(repo_root: Path) -> Path:
 
 @pytest.fixture(scope="session")
 def sample_graph(graphs_dir: Path) -> Path:
-    """The paper's campus network -- the default preset."""
-    return graphs_dir / "campus_paper.json"
+    """The course project's campus network -- the default preset."""
+    return graphs_dir / "campus.json"

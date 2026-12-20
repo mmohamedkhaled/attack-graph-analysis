@@ -83,8 +83,8 @@ def _reasons(v: "NodeVulnerability", kind, metrics: SecurityMetrics) -> None:
         )
     if v.reachable and v.dist_from_source is not None:
         v.reasons.append(
-            f"easily reached -- only {v.dist_from_source:g} "
-            f"{kind.weight_term} from {kind.source_term}"
+            f"reached at a cost of {v.dist_from_source:g} "
+            f"({kind.weight_term}) from the {kind.source_term}"
         )
 
 
@@ -106,7 +106,8 @@ def compute_vulnerabilities(
     edges = [(u, v, d["weight"]) for u, v, d in graph.edges(data=True)]
     dist, _, _, _ = bellman_ford(spec.vertices, edges, spec.source, verbose=False)
 
-    # Full betweenness centrality (criticality across all shortest paths).
+    # Betweenness centrality over shortest paths between ALL vertex pairs
+    # (not only s-t paths); path coverage below is the s-t specific signal.
     betweenness = nx.betweenness_centrality(graph, weight="weight", normalized=True)
 
     # Membership of the cheapest attack path(s).
@@ -126,7 +127,7 @@ def compute_vulnerabilities(
         for n in spec.vertices
     }
 
-    # Easiest-reachable cost, used to normalise "ease".
+    # Largest finite distance from the source, used to normalise "ease".
     reachable_dists = [d for d in dist.values() if d != _INF and d > 0]
     max_dist = max(reachable_dists) if reachable_dists else 1.0
 

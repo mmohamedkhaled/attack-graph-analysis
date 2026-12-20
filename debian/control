@@ -32,8 +32,7 @@ Description: Attack Graph Analysis -- weighted-graph security toolkit
  social/influence graph) as a directed weighted graph and reasons about its
  security and robustness with graph theory:
  .
-  * CVSS v3.1 Exploitability-derived edge weights (every weight is traceable to
-    a public security standard);
+  * optional edge weights derived from CVSS v3.1 Exploitability vectors;
   * a from-scratch Bellman-Ford shortest-path implementation;
   * Menger's Theorem machinery (vertex-disjoint paths + minimum vertex cut,
     solved three independent ways) to find the smallest set of nodes to defend;

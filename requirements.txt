@@ -1,3 +1,15 @@
-# Runtime dependencies ONLY. matplotlib is optional (install via the `plot`
-# extra: `pip install attack-graph-analysis[plot]`) so the base CLI is headless.
-networkx>=3.0
+# Exact versions used to produce the results in README.md (tested with
+# Python 3.12). The package itself only needs networkx>=3.0 (see pyproject.toml);
+# matplotlib is needed for figures. Install with: pip install -r requirements.txt
+networkx==3.7
+matplotlib==3.11.2
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+numpy==2.5.5
+packaging==26.4
+pillow==13.0.0
+pyparsing==3.3.4
+python-dateutil==4.0.0
+tzdata==2026.6

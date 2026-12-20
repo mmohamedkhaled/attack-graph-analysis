@@ -13,10 +13,10 @@ Two independent routes are offered for the vertex cut:
 1. NetworkX's flow-based :func:`networkx.minimum_node_cut`, and
 2. an explicit **vertex-splitting transformation** (``v_in -> v_out`` with
    capacity 1) solved with max-flow min-cut -- included for transparency and
-   to mirror the paper's exposition.
+   to mirror the course project's write up.
 
 A brute-force :func:`all_minimum_vertex_cuts` enumerates every minimum cut so a
-specific canonical answer (e.g. the paper's ``{v4, v5}``) can be validated even
+specific canonical answer (e.g. the course project's ``{v4, v5}``) can be validated even
 when the flow solver breaks ties differently.
 """
 
@@ -63,21 +63,23 @@ def vertex_splitting_min_cut(
     if not nx.has_path(graph, source, target):
         return 0.0, set()
 
+    # Split nodes are (vertex, "in") / (vertex, "out") tuples, so no vertex
+    # name can collide with another after splitting.
     split = nx.DiGraph()
     for node in graph.nodes:
         capacity = big if node in (source, target) else 1
-        split.add_edge(f"{node}_in", f"{node}_out", capacity=capacity)
+        split.add_edge((node, "in"), (node, "out"), capacity=capacity)
     for u, v in graph.edges:
-        split.add_edge(f"{u}_out", f"{v}_in", capacity=big)
+        split.add_edge((u, "out"), (v, "in"), capacity=big)
 
     cut_value, (reachable, non_reachable) = nx.minimum_cut(
-        split, f"{source}_in", f"{target}_out"
+        split, (source, "in"), (target, "out")
     )
     cut_vertices: Set[str] = set()
     for u in reachable:
         for v in split.successors(u):
             if v in non_reachable and split[u][v]["capacity"] == 1:
-                cut_vertices.add(u.replace("_in", ""))
+                cut_vertices.add(u[0])
     return cut_value, cut_vertices
 
 

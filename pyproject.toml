@@ -10,7 +10,6 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 
-# Real maintainer format (PyPI requires a valid email for upload).
 authors = [
     { name = "Mohamed Khaled", email = "mohamedabdelfatah572@aucegypt.edu" },
 ]
@@ -50,13 +49,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Plotting: `pip install aga[plot]`
+# Plotting: `pip install "attack-graph-analysis[plot]"`
 plot = ["matplotlib>=3.6"]
-# Shell completions: `pip install aga[completions]`
+# Shell completions: `pip install "attack-graph-analysis[completions]"`
 completions = ["argcomplete>=3.1"]
 # Dev / test tooling.
 dev = [
-    "ruff>=0.4",
+    # ruff is pinned: newer releases enable more rules by default.
+    "ruff==0.4.10",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "matplotlib>=3.6",
@@ -64,7 +64,7 @@ dev = [
 ]
 
 [project.scripts]
-# Installs the `aga` command on PATH (e.g. after `pipx install aga`).
+# Installs the `aga` command on PATH (e.g. after `pipx install attack-graph-analysis`).
 aga = "attack_graph.cli:main"
 
 [project.urls]

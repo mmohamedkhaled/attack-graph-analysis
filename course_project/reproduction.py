@@ -4,11 +4,9 @@
 Attack Graph Analysis  --  Graph Theory Implementation
 =======================================================
 
-A complete, modular implementation of the empirical analysis described in the
-research paper:
-
-    "Attack Graph Analysis: A Graph Theory Research Paper"
-        Mohamed Khaled, Malak Ahmed, Hoda Hussein, Ali Elkhouly  (May 2026)
+Reproduces the analysis of the original group course project (an
+undergraduate graph theory course, May 2026, by Mohamed Khaled, Malak Ahmed,
+Hoda Hussein and Ali Elkhouly), which this repository extends.
 
 A university campus network is modelled as a directed weighted acyclic graph
 (DAG) in which:
@@ -17,19 +15,20 @@ A university campus network is modelled as a directed weighted acyclic graph
     * Edges     -> feasible exploit transitions.
     * Weights   -> exploit difficulty (cost).
 
-The script performs the three core analyses of the paper:
+The script performs the core analyses of the course project:
 
     1. Reconstructs the exact attack graph  G = (V, E, w).
     2. Runs a *custom* Bellman-Ford implementation with an iteration-by-iteration
-       trace that reproduces the paper's convergence on Iteration 2 with a
+       trace that reproduces the project's convergence on Iteration 2 with a
        shortest path cost d(s, t) = 11, and extracts the two *tied* shortest
        paths.
     3. Verifies Menger's Theorem by computing both the maximum number of
        internally vertex-disjoint s-t paths and the minimum vertex cut
        (via a vertex-splitting transformation), proving that
-       Max Disjoint Paths == Min Vertex Cut == 2, with C* = {v4, v5}.
-    4. Produces a professional, layered Matplotlib visualisation with the
-       minimum vertex cut nodes highlighted in red.
+       Max Disjoint Paths == Min Vertex Cut == 2, and that C* = {v4, v5}
+       is one of the five minimum cuts.
+    4. Saves a layered Matplotlib figure (``course_project/figure.png``) with the
+       project's chosen minimum vertex cut {v4, v5} highlighted in red.
 
 Dependencies
 ------------
@@ -38,13 +37,14 @@ Dependencies
 
 Run with::
 
-    python3 paper/reproduction.py
+    python3 course_project/reproduction.py
 """
 
 from __future__ import annotations
 
 import sys
 from itertools import combinations
+from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 # ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ except ImportError as exc:  # pragma: no cover - environmental
 
 
 # ===========================================================================
-# 1. GRAPH SPECIFICATION  (Section 3 of the paper)
+# 1. GRAPH SPECIFICATION
 # ===========================================================================
 
 #: Ordered vertex set V = {s, v1, ..., v7, t}.
@@ -77,7 +77,7 @@ SOURCE: str = "s"
 TARGET: str = "t"
 
 #: Weighted directed edges, kept in the *exact scanning order* used by the
-#: paper's Bellman-Ford trace (Section 4.6).  Each tuple is (u, v, w).
+#: course project's Bellman-Ford trace.  Each tuple is (u, v, w).
 EDGES: List[Tuple[str, str, int]] = [
     ("s", "v1", 2),
     ("s", "v2", 4),
@@ -92,8 +92,8 @@ EDGES: List[Tuple[str, str, int]] = [
     ("v7", "t", 3),
 ]
 
-#: The minimum vertex cut identified by the paper (Section 5.3).
-PAPER_MIN_VERTEX_CUT: Set[str] = {"v4", "v5"}
+#: The minimum vertex cut chosen in the course project (one of five).
+PROJECT_MIN_VERTEX_CUT: Set[str] = {"v4", "v5"}
 
 #: Topological layers used purely for the layered layout (left -> right).
 LAYERS: Dict[int, List[str]] = {
@@ -122,7 +122,7 @@ def build_attack_graph() -> nx.DiGraph:
 
 
 # ===========================================================================
-# 2. CUSTOM BELLMAN-FORD  (Sections 4.3 - 4.6 of the paper)
+# 2. CUSTOM BELLMAN-FORD
 # ===========================================================================
 
 _INF = float("inf")
@@ -148,7 +148,7 @@ def bellman_ford(
 ) -> Tuple[Dict[str, float], Dict[str, Optional[str]], int]:
     """Run the Bellman-Ford single-source shortest-path algorithm from scratch.
 
-    The implementation follows the pseudocode of Section 4.4 of the paper and,
+    The implementation follows the course project's pseudocode and,
     when ``verbose`` is True, prints an iteration-by-iteration trace of every
     edge relaxation together with the evolving ``dist`` and ``predecessor``
     vectors.
@@ -158,7 +158,7 @@ def bellman_ford(
     vertices : list of str
         The vertex set V (insertion order is preserved for tidy logging).
     edges : list of (u, v, w)
-        The weighted directed edge list, in the scanning order of the paper.
+        The weighted directed edge list, in the course project's scanning order.
     source : str
         The source vertex ``s``.
     verbose : bool, default True
@@ -218,7 +218,7 @@ def bellman_ford(
                         f"pred[{dest_node}]={source_node}"
                     )
             else:
-                # No improvement -> explain *why* (matches the paper's notes).
+                # No improvement -> explain *why* (matches the course project's notes).
                 if verbose:
                     old_repr = int(old) if old != _INF else "inf"
                     relation = "=" if candidate == old else ">"
@@ -287,7 +287,7 @@ def path_cost(path: List[str], edges: List[Tuple[str, str, int]]) -> int:
 
 
 # ===========================================================================
-# 3. MENGER'S THEOREM  (Section 5 of the paper)
+# 3. MENGER'S THEOREM
 # ===========================================================================
 
 def max_vertex_disjoint_paths(
@@ -355,7 +355,7 @@ def all_minimum_vertex_cuts(
     """Brute-force enumerate *every* minimum s-t vertex cut.
 
     This deterministic check complements the flow-based routines and lets us
-    confirm that the paper's set ``{v4, v5}`` is genuinely one of the minimum
+    confirm that the project's set ``{v4, v5}`` is genuinely one of the minimum
     cuts (NetworkX's flow solver may return any valid one of them).
     """
     internal = [v for v in graph.nodes if v not in (source, target)]
@@ -377,19 +377,19 @@ def all_minimum_vertex_cuts(
 
 
 # ===========================================================================
-# 4. VISUALISATION  (Section 3.4 / Figure 1 of the paper)
+# 4. VISUALISATION
 # ===========================================================================
 
 def layered_positions(layers: Dict[int, List[str]]) -> Dict[str, Tuple[float, float]]:
-    """Hand-tuned left-to-right layout mirroring Figure 1 of the paper.
+    """Hand-tuned left-to-right layout mirroring the course project's figure.
 
     x grows from the source (Layer 0) on the left to the target (Layer 4) on
     the right; y is set so that v1/v4/v7 sit on the upper channel and
-    v3/v5/v6 on the lower channel, exactly like the paper's diagram.
+    v3/v5/v6 on the lower channel, exactly like the course project's diagram.
     """
     # Generously spaced coordinates so labels never collide.  x grows
     # left -> right (source to target); the upper channel holds v1/v4/v7 and
-    # the lower channel holds v3/v5/v6, mirroring Figure 1 of the paper.
+    # the lower channel holds v3/v5/v6, mirroring the course project's figure.
     return {
         # Layer 0 -- source
         "s":  (0.00, 0.00),
@@ -412,9 +412,9 @@ def visualize_attack_graph(
     graph: nx.DiGraph,
     cut_nodes: Set[str],
     shortest_paths: List[List[str]],
-    output_path: str = "figure.png",
+    output_path: str,
 ) -> None:
-    """Render a high-resolution, publication-style plot of the attack graph.
+    """Render a high-resolution plot of the attack graph.
 
     Parameters
     ----------
@@ -491,7 +491,7 @@ def visualize_attack_graph(
         connectionstyle="arc3,rad=0.0",
         node_size=3200,
     )
-    # Curved (v4, v5) edge, bowed to the right into the empty inter-column gap.
+    # Curved (v4, v5) edge, bowed into the gap left of the v4/v5 column.
     nx.draw_networkx_edges(
         graph,
         pos,
@@ -533,8 +533,8 @@ def visualize_attack_graph(
 
     for edge, text in edge_labels.items():
         if edge == ("v4", "v5"):
-            # Place this label out in the empty gap the curve bows into.
-            mx = (pos["v4"][0] + pos["v5"][0]) / 2 + 0.62
+            # Place this label on the curve, which bows to the left.
+            mx = (pos["v4"][0] + pos["v5"][0]) / 2 - 0.42
             my = (pos["v4"][1] + pos["v5"][1]) / 2
             ax.text(
                 mx, my, text,
@@ -565,7 +565,7 @@ def visualize_attack_graph(
         Patch(facecolor="#8AB4D6", edgecolor="#1d3557", label="Other vulnerable hosts"),
     ]
     ax.legend(handles=legend_handles, loc="upper center",
-              bbox_to_anchor=(0.5, 1.10), ncol=2, frameon=False, fontsize=10)
+              bbox_to_anchor=(0.5, -0.02), ncol=2, frameon=False, fontsize=11)
 
     ax.set_title(
         "University Campus Network Attack Graph  (Directed Weighted DAG)\n"
@@ -575,8 +575,8 @@ def visualize_attack_graph(
     ax.axis("off")
     plt.tight_layout()
     plt.savefig(output_path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
     print(f"[Visualisation] Saved high-resolution figure -> {output_path}")
-    plt.show()
 
 
 # ===========================================================================
@@ -601,7 +601,7 @@ def main() -> None:
     for u, v, w in EDGES:
         print(f"    w({u:>2}, {v:>2}) = {w}")
     if not nx.is_directed_acyclic_graph(graph):
-        print("[WARNING] The graph is not a DAG; the paper assumes acyclicity.")
+        print("[WARNING] The graph is not a DAG; the course project assumes acyclicity.")
 
     # --- 2. Custom Bellman-Ford + trace ----------------------------------
     _print_header("2. CUSTOM BELLMAN-FORD  (from-scratch implementation)")
@@ -634,7 +634,7 @@ def main() -> None:
         print(f"    P{i}: {' -> '.join(p)}")
 
     # Flow-based confirmation of the cardinality (a valid cut, but the solver
-    # may break ties differently from the paper -- see exhaustive check below).
+    # may break ties differently from the course project -- see exhaustive check below).
     nxcut = minimum_vertex_cut(graph, SOURCE, TARGET)
     flow_value, split_cut = vertex_splitting_min_cut(graph, SOURCE, TARGET)
     print(f"\nMin vertex cut (NetworkX node-cut)        = {sorted(nxcut)}  "
@@ -642,22 +642,23 @@ def main() -> None:
     print(f"Min vertex cut (vertex-splitting max-flow)= {sorted(split_cut)}  "
           f"(max-flow value = {int(flow_value)})")
     print("  [note] Flow solvers return *a* valid minimum cut; the tie is broken")
-    print("         arbitrarily, so the algorithmic cut need not equal the paper's.")
-    print("         The exhaustive enumeration below proves the canonical answer.")
+    print("         arbitrarily, so the algorithmic cut need not equal the project's.")
+    print("         The exhaustive enumeration below lists every minimum cut.")
 
-    # Exhaustive enumeration -> the mathematically authoritative answer.
+    # Exhaustive enumeration: every minimum cut, so the project's choice can be
+    # checked against all of them.
     min_size, all_cuts = all_minimum_vertex_cuts(graph, SOURCE, TARGET)
     print(f"\nExhaustive search: minimum vertex-cut size = {min_size}; "
           f"{len(all_cuts)} distinct minimum cuts exist:")
     for cut in sorted(all_cuts):
-        marker = "  <- paper's C*" if set(cut) == PAPER_MIN_VERTEX_CUT else ""
+        marker = "  <- project's C*" if set(cut) == PROJECT_MIN_VERTEX_CUT else ""
         print(f"    {sorted(cut)}{marker}")
 
-    # Explicitly prove the paper's C* = {v4, v5}: it disconnects s-t AND no
+    # Explicitly prove the project's C* = {v4, v5}: it disconnects s-t AND no
     # single vertex removal can, so its cardinality (2) is minimal.
-    paper_cut_valid = PAPER_MIN_VERTEX_CUT in all_cuts
-    print(f"\nThe paper's C* = {sorted(PAPER_MIN_VERTEX_CUT)} is a valid minimum "
-          f"vertex cut: {paper_cut_valid}")
+    project_cut_valid = PROJECT_MIN_VERTEX_CUT in all_cuts
+    print(f"\nThe project's C* = {sorted(PROJECT_MIN_VERTEX_CUT)} is a valid minimum "
+          f"vertex cut: {project_cut_valid}")
     single_vertex_cuts = [
         v for v in graph.nodes
         if v not in (SOURCE, TARGET)
@@ -669,9 +670,9 @@ def main() -> None:
           f"{single_vertex_cuts or 'NONE -> size-1 cut is impossible'}")
     # Sanity assertion that the chosen C* really breaks reachability.
     assert not nx.has_path(
-        graph.subgraph([n for n in graph.nodes if n not in PAPER_MIN_VERTEX_CUT]),
+        graph.subgraph([n for n in graph.nodes if n not in PROJECT_MIN_VERTEX_CUT]),
         SOURCE, TARGET,
-    ), "The paper's C* does not disconnect s from t!"
+    ), "The project's C* does not disconnect s from t!"
 
     # --- 3b. Menger equality confirmation --------------------------------
     _print_header("3b. MENGER EQUALITY  --  final confirmation")
@@ -684,12 +685,12 @@ def main() -> None:
           f"{int(flow_value)}  ->  {equality_holds}")
 
     # --- 4. Visualisation ------------------------------------------------
-    _print_header("4. PROFESSIONAL NETWORK VISUALISATION")
+    _print_header("4. NETWORK VISUALISATION")
     visualize_attack_graph(
         graph,
-        cut_nodes=PAPER_MIN_VERTEX_CUT,
+        cut_nodes=PROJECT_MIN_VERTEX_CUT,
         shortest_paths=shortest_paths,
-        output_path="figure.png",
+        output_path=str(Path(__file__).resolve().parent / "figure.png"),
     )
 
 
