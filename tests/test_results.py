@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Mohamed Khaled <mohamedabdelfatah572@aucegypt.edu>
 # SPDX-License-Identifier: MIT
 
-"""Regression tests for every number quoted in README.md.
+"""Regression tests for the numbers quoted in README.md and DETAILS.md.
 
-If one of these fails, the README (or the course project reproduction) no longer
+If one of these fails, the documentation (or the course project reproduction) no longer
 matches what the code computes, and one of them must be corrected.
 """
 from __future__ import annotations
@@ -90,7 +90,7 @@ def test_bundled_presets_identical_to_graphs_dir(repo_root: Path) -> None:
     assert not mismatch and not errors
 
 
-# CVSS sanity table in README.md: vector -> (E, weight), both rounded.
+# CVSS table in DETAILS.md: vector -> (E, weight), both rounded.
 CVSS_TABLE = {
     "AV:N/AC:L/PR:N/UI:N": (3.887, 1.00),
     "AV:N/AC:L/PR:N/UI:R": (2.835, 3.51),
