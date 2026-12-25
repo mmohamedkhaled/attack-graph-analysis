@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The vertex-splitting max flow is now computed in every analysis and shown
-  next to the other two Menger values, so the "three independent ways" claim
-  holds for the package, not only for the reproduction script.
+  next to the other two Menger values. The three are not independent (see
+  below).
 - The report says when the path enumeration cap is reached, when the number
   of minimum cuts is too expensive to count, and when source and target are
   directly connected (no vertex cut exists).
@@ -56,8 +56,8 @@ First public release.
   shortest-path implementation (with negative-cycle detection and an optional
   iteration trace).
 - **Menger's Theorem** machinery: maximum vertex-disjoint paths and minimum
-  vertex cut, cross-validated three ways (NetworkX flow, explicit
-  vertex-splitting max-flow, and exhaustive enumeration).
+  vertex cut, computed with NetworkX flow and explicit vertex-splitting
+  max-flow, and checked with exhaustive enumeration.
 - **CVSS v3.1 Exploitability**-based edge-weight derivation, so every weight is
   reproducible from a CVE record and explainable factor by factor
   (`aga --explain-cvss`).

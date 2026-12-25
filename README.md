@@ -79,7 +79,7 @@ found by keeping every edge with `dist[u] + w(u, v) == dist[v]` and listing all
 `s` to `t` paths through those edges.
 
 **3. Menger's Theorem.** The size of the minimum vertex cut is computed three
-independent ways, and the report shows all three:
+times, and the report shows all three:
 
 1. the number of vertex disjoint paths (`networkx.node_disjoint_paths`),
 2. the minimum node cut (`networkx.minimum_node_cut`),
@@ -87,8 +87,10 @@ independent ways, and the report shows all three:
    `v` becomes `v_in -> v_out` with capacity 1, so a minimum edge cut in the
    new graph is a minimum vertex cut in the old one.
 
-Because many minimum cuts can exist, small graphs are also searched
-exhaustively to count them.
+These three are not independent: both NetworkX functions also use vertex
+splitting and max flow internally. The independent check is an exhaustive search
+over sets of vertices, which uses only reachability. It runs on small graphs and
+also counts how many minimum cuts exist.
 
 **4. Edge weights from CVSS (optional).** Instead of choosing a number by
 hand, an edge can carry a CVSS v3.1 Exploitability vector. The weight is:

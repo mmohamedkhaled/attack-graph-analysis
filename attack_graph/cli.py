@@ -171,15 +171,21 @@ def print_report(report: SecurityReport) -> None:
     print(f"  Min edge cut               = {m.min_edge_cut_size}")
     if m.cut_node_betweenness:
         print(f"  Cut-node betweenness       = {m.cut_node_betweenness}")
-    # Three independent computations of the same number (Menger's Theorem):
-    # NetworkX disjoint paths, NetworkX node cut, explicit vertex splitting.
+    # The same number three times: NetworkX disjoint paths, NetworkX node cut and
+    # this repo's vertex splitting. All three use vertex splitting and max flow,
+    # so only the exhaustive search is an independent check.
     if m.source_target_adjacent:
         print("  Vertex-splitting max-flow  = n/a (source and target adjacent)")
         print("  Menger equality holds      : n/a (needs non-adjacent s, t)")
     else:
         print(f"  Vertex-splitting max-flow  = {m.vertex_split_cut_size}")
+        exhaustive = ("not run (nothing to cut, or graph too large)"
+                      if m.exhaustive_cut_size is None
+                      else f"{m.exhaustive_cut_size} (independent check, no max flow)")
+        print(f"  Exhaustive search          = {exhaustive}")
         menger_ok = (m.max_vertex_disjoint_paths == m.min_vertex_cut_size
-                     == m.vertex_split_cut_size)
+                     == m.vertex_split_cut_size
+                     and m.exhaustive_cut_size in (None, m.min_vertex_cut_size))
         print(f"  Menger equality holds      : {menger_ok}")
 
     print(_box("SECURITY SCORE"))

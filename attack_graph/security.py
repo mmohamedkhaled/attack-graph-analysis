@@ -162,14 +162,15 @@ def compute_metrics(
         graph, spec.source, spec.target
     )
 
-    # Count the distinct minimum vertex cuts. The exhaustive search is
-    # exponential, so it only runs on small graphs; otherwise the count is
-    # reported as unknown (None) instead of guessed.
+    # Count the distinct minimum vertex cuts and check the size without max
+    # flow. The exhaustive search is exponential, so it only runs on small
+    # graphs; otherwise both are reported as unknown (None) instead of guessed.
     num_min_cuts: Optional[int] = 1 if cut else 0
+    exhaustive_size: Optional[int] = None
     if cut and not (len(spec.vertices) <= 20 and len(cut) <= 5):
         num_min_cuts = None
     elif cut:
-        _, alternatives = connectivity.all_minimum_vertex_cuts(
+        exhaustive_size, alternatives = connectivity.all_minimum_vertex_cuts(
             graph, spec.source, spec.target, max_size=len(cut)
         )
         num_min_cuts = len(alternatives)
@@ -198,6 +199,7 @@ def compute_metrics(
         density=round(density, 4),
         is_dag=nx.is_directed_acyclic_graph(graph),
         vertex_split_cut_size=None if adjacent else int(split_cut_value),
+        exhaustive_cut_size=exhaustive_size,
         source_target_adjacent=adjacent,
         attack_paths_capped=len(attack_paths) >= ATTACK_PATH_CAP,
         num_affordable_paths=num_affordable,

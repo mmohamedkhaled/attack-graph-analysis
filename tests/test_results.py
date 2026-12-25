@@ -60,10 +60,13 @@ def test_comparison_table(graphs_dir: Path, filename: str) -> None:
 
 
 @pytest.mark.parametrize("filename", sorted(EXPECTED_TABLE))
-def test_menger_three_way_agreement(graphs_dir: Path, filename: str) -> None:
+def test_menger_values_agree(graphs_dir: Path, filename: str) -> None:
     m = analyze(load_graph(graphs_dir / filename)).metrics
     assert m.max_vertex_disjoint_paths == m.min_vertex_cut_size
     assert m.min_vertex_cut_size == m.vertex_split_cut_size
+    # The exhaustive search is the independent check. It is skipped only when
+    # there is nothing to cut.
+    assert m.exhaustive_cut_size == (m.min_vertex_cut_size or None)
 
 
 def test_campus_matches_course_project(graphs_dir: Path) -> None:

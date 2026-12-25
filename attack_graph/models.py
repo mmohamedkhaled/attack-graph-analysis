@@ -109,10 +109,14 @@ class SecurityMetrics:
     cut_node_betweenness: Dict[str, float]
     density: float
     is_dag: bool
-    # Independent cross-check of |C*| from the explicit vertex-splitting
-    # max-flow (connectivity.vertex_splitting_min_cut). None when s and t are
-    # directly connected, because then no vertex cut exists.
+    # |C*| again, from this repo's own vertex-splitting max-flow
+    # (connectivity.vertex_splitting_min_cut). Not an independent check, because
+    # NetworkX uses the same method internally. None when s and t are directly
+    # connected, because then no vertex cut exists.
     vertex_split_cut_size: Optional[int] = 0
+    # |C*| from exhaustive search, which uses no max flow and so is the
+    # independent check. None when no cut exists or the graph is too large.
+    exhaustive_cut_size: Optional[int] = None
     source_target_adjacent: bool = False
     # True when path enumeration hit its cap, so num_attack_paths is a
     # lower bound rather than an exact count.

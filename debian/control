@@ -35,7 +35,8 @@ Description: Attack Graph Analysis -- weighted-graph security toolkit
   * optional edge weights derived from CVSS v3.1 Exploitability vectors;
   * a from-scratch Bellman-Ford shortest-path implementation;
   * Menger's Theorem machinery (vertex-disjoint paths + minimum vertex cut,
-    solved three independent ways) to find the smallest set of nodes to defend;
+    solved with max flow and checked by exhaustive search on small graphs) to
+    find the smallest set of nodes to defend;
   * a composite security score (0-100) with a letter grade (A-F).
  .
  The toolkit also constructs graphs from partial access (with observed-vs-

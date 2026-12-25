@@ -8,16 +8,23 @@ Provides the two sides of Menger's equality for an s-t pair:
 * the **maximum number of internally vertex-disjoint s-t paths**, and
 * the **minimum s-t vertex cut** (its cardinality equals the above).
 
-Two independent routes are offered for the vertex cut:
+The disjoint paths come from :func:`networkx.node_disjoint_paths`. The vertex
+cut is computed in two ways:
 
-1. NetworkX's flow-based :func:`networkx.minimum_node_cut`, and
+1. NetworkX's :func:`networkx.minimum_node_cut`, and
 2. an explicit **vertex-splitting transformation** (``v_in -> v_out`` with
    capacity 1) solved with max-flow min-cut -- included for transparency and
    to mirror the course project's write up.
 
-A brute-force :func:`all_minimum_vertex_cuts` enumerates every minimum cut so a
-specific canonical answer (e.g. the course project's ``{v4, v5}``) can be validated even
-when the flow solver breaks ties differently.
+These three computations are *not* independent: both NetworkX functions also
+split vertices and run a max flow internally. Their agreement can catch a coding
+mistake, but not a mistake in the method they share.
+
+The independent check is the exhaustive search in
+:func:`all_minimum_vertex_cuts`. It removes sets of vertices and tests
+reachability, and uses no flow. It also lists every minimum cut, so a specific
+answer (e.g. the course project's ``{v4, v5}``) can be validated even when the
+flow solver breaks ties differently.
 """
 
 from __future__ import annotations
@@ -98,8 +105,9 @@ def all_minimum_vertex_cuts(
 ) -> Tuple[int, List[Set[str]]]:
     """Exhaustively enumerate every minimum s-t vertex cut.
 
-    Deterministic, so it can confirm a specific cut (e.g. ``{v4, v5}``) is
-    genuinely minimum even when flow-based solvers return a different tie.
+    Uses only reachability, never max flow, so it is an independent check of
+    the flow-based results. Deterministic, so it can confirm a specific cut
+    (e.g. ``{v4, v5}``) is minimum even when flow solvers return a different tie.
     The search is bounded by ``max_size`` to stay tractable on large graphs.
     """
     if not nx.has_path(graph, source, target):
