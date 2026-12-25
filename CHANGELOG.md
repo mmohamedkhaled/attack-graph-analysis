@@ -5,9 +5,31 @@ All notable changes to **Attack Graph Analysis** (`aga`) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - Unreleased
+
+### Score changes
+Scores from 0.1.0 and 0.2.0 cannot be compared. Making an attack easier can no
+longer raise the score. In 0.1.0 this failed in two cases:
+- A direct edge from source to target has no vertex cut, but the score read this
+  as a cut of size 0 and gave 100 for mitigation effort. It now gives 0.
+- "Path diversity" counted exact ties, so breaking a tie raised the score. It is
+  replaced by "Affordable paths": the number of simple paths that cost at most a
+  fixed attacker budget (12). Tied shortest paths are still reported.
+
+New scores: campus 56.13 (was 68.63), social influence 67.52 (was 73.77), supply
+chain 77.8 (was 71.55). The other six presets are unchanged.
 
 ### Fixed
+- NaN and infinite edge weights are rejected. They used to give 100 (A).
+- Edges that are listed twice are rejected. The last one used to win silently.
+- WiFi: when access points share a name, the one that is cheapest to attack is
+  used, not the first in the list.
+- nmap: hosts that share a hostname stay separate nodes, named with the IP.
+- `save_graph` keeps full weight precision, so CVSS graphs survive save and load.
+- Tied shortest paths are found with `math.isclose`, so ties between CVSS
+  derived costs are not missed.
+- The Kerberoasting edge in `campus_cvss.json` is now `AV:N/AC:L/PR:L/UI:N`.
+- setuptools license deprecation warnings.
 - `aga --nmap FILE` no longer crashes with a traceback when the file is
   missing or the XML is malformed; it prints an error and exits with code 1.
 - The vertex-splitting min cut no longer corrupts vertex names that contain
@@ -20,9 +42,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2 decimals.
 
 ### Changed
+- In Python, `ScoringConfig.WEIGHT_PATH_DIVERSITY` is now
+  `WEIGHT_AFFORDABLE_PATHS`, `SHORTEST_PATH_PENALTY` is now
+  `AFFORDABLE_PATH_PENALTY`, and `SecurityMetrics.min_vertex_cut_size` is `None`
+  when no vertex cut exists.
+- The documentation no longer says that the minimum cut is computed in three
+  independent ways. All three use vertex splitting and max flow. The independent
+  check is the exhaustive search, and the report now shows it.
+- The `cve` field in `campus_cvss.json` is renamed `exploit`.
+- Formulas, commands and further limitations moved from the README to DETAILS.md.
+- `scripts/reproduce.sh` stops with a clear message on Python older than 3.12.
 - The vertex-splitting max flow is now computed in every analysis and shown
   next to the other two Menger values. The three are not independent (see
-  below).
+  above).
 - The report says when the path enumeration cap is reached, when the number
   of minimum cuts is too expensive to count, and when source and target are
   directly connected (no vertex cut exists).
@@ -38,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ruff is pinned (0.4.10); `requirements*.txt` pin the tested versions.
 
 ### Added
+- Seeded property tests for the score, a comparison of the cut size with
+  exhaustive search, and tests for the main CLI commands.
+- `scripts/score_changes.py`: prints the before and after scores.
 - `scripts/reproduce.sh`: one-command reproduction from a fresh clone.
 - `tests/test_results.py`: checks every number quoted in the README.
 - `discovery/nmap_sample.xml`: synthetic nmap sample (documentation IPs).

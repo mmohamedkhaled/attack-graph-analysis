@@ -94,6 +94,9 @@ cd attack-graph-analysis
 bash scripts/reproduce.sh   # runs the tests, prints the table, redraws the figure
 ```
 
+The pinned versions need Python 3.12 or newer. The package itself supports
+[3.10 or newer](DETAILS.md#install). Tested on Linux.
+
 ## Course project and credits
 
 The original course project (May 2026) was group work by **Mohamed Khaled,

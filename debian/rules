@@ -11,7 +11,7 @@ export PYBUILD_INTERPRETERS=python3
 %:
 	dh $@ --with python3 --buildsystem=pybuild
 
-# The pytest suite needs only networkx (a build dependency); the tests never
-# render plots, so matplotlib is not needed at build time.
+# The pytest suite needs only networkx (a build dependency). The one test that
+# renders a plot is skipped when matplotlib is not installed.
 override_dh_auto_test:
 	dh_auto_test -- --test-pytest

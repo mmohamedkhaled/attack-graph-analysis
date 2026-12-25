@@ -1,4 +1,4 @@
-# Exact versions for development and tests (tested with Python 3.12).
+# Exact versions for development and tests (Python 3.12 or newer).
 -r requirements.txt
 pytest==9.2.0
 pytest-cov==7.1.0

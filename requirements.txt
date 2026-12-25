@@ -1,5 +1,6 @@
-# Exact versions used to produce the results in README.md (tested with
-# Python 3.12). The package itself only needs networkx>=3.0 (see pyproject.toml);
+# Exact versions used to produce the results in README.md. They need Python 3.12
+# or newer. The package itself supports 3.10+ and only needs networkx>=3.0 (see
+# pyproject.toml);
 # matplotlib is needed for figures. Install with: pip install -r requirements.txt
 networkx==3.7
 matplotlib==3.11.2

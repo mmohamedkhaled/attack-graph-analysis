@@ -9,10 +9,11 @@ Formulas, commands and further limitations. Start with the [README](README.md).
 5. [Score and grade](#score-and-grade)
 6. [Hotspots](#hotspots)
 7. [Graphs from partial knowledge](#graphs-from-partial-knowledge)
-8. [Commands](#commands)
-9. [Further limitations](#further-limitations)
-10. [Next steps](#next-steps)
-11. [Repository layout](#repository-layout)
+8. [Install](#install)
+9. [Commands](#commands)
+10. [Further limitations](#further-limitations)
+11. [Next steps](#next-steps)
+12. [Repository layout](#repository-layout)
 
 ## Graph model
 
@@ -207,10 +208,27 @@ These numbers are checked by [test_results.py](tests/test_results.py). The
 coefficients behind them are hand assigned, not measured. All files in `discovery/`
 are synthetic; `nmap_sample.xml` uses the reserved address range 192.0.2.0/24.
 
+## Install
+
+`bash scripts/reproduce.sh` creates `.venv` with the pinned versions in
+`requirements-dev.txt`, which need Python 3.12 or newer. The package itself supports
+Python 3.10 or newer. This installs it without the pins:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
+
+The package only needs `networkx>=3.0`; plots also need `matplotlib`. Version 0.1.0
+on PyPI still has the old score.
+
 ## Commands
 
 Run these from the repository root, after `source .venv/bin/activate`. Without
-`--no-plot`, a PNG is also saved in `plots/`.
+`--no-plot`, a PNG is also saved in `plots/`. The outputs are checked by
+[test_cli.py](tests/test_cli.py).
 
 | Command | Expected output |
 |---|---|
