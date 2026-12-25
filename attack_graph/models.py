@@ -100,7 +100,8 @@ class SecurityMetrics:
     max_vertex_disjoint_paths: int
     disjoint_paths: List[List[str]]
     min_vertex_cut: Set[str]
-    min_vertex_cut_size: int
+    # None when s and t are directly connected, because then no vertex cut exists.
+    min_vertex_cut_size: Optional[int]
     # How many distinct minimum cuts exist; None when the graph is too large
     # for the exhaustive count (see security.compute_metrics).
     num_min_vertex_cuts: Optional[int]
@@ -116,6 +117,11 @@ class SecurityMetrics:
     # True when path enumeration hit its cap, so num_attack_paths is a
     # lower bound rather than an exact count.
     attack_paths_capped: bool = False
+    # Simple paths that cost at most ``attacker_budget``. Counting stops once
+    # the sub-score has reached 0; the flag then says it is a lower bound.
+    num_affordable_paths: int = 0
+    affordable_paths_capped: bool = False
+    attacker_budget: float = 0.0
 
 
 @dataclass

@@ -168,13 +168,15 @@ def visualize_report(
     ax.legend(handles=legend, loc="upper center",
               bbox_to_anchor=(0.5, -0.02), ncol=4, frameon=False, fontsize=11)
 
+    cut_size = ("none" if metrics.min_vertex_cut_size is None
+                else metrics.min_vertex_cut_size)
     reachable = "reachable" if metrics.is_reachable else "UNREACHABLE"
     cost = (f"{round(metrics.shortest_path_cost, 2):g}"
             if metrics.is_reachable else "n/a")
     ax.set_title(
         f"{spec.name}\n"
         f"Target {reachable} | d(s,t) = {cost} | "
-        f"min vertex cut = {metrics.min_vertex_cut_size} | "
+        f"min vertex cut = {cut_size} | "
         f"security score {report.score:g}/100 (grade {report.grade})",
         fontsize=13, fontweight="bold", pad=26,
     )

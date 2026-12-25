@@ -162,8 +162,12 @@ def print_report(report: SecurityReport) -> None:
     print(f"  Max vertex-disjoint paths = {m.max_vertex_disjoint_paths}")
     for i, p in enumerate(m.disjoint_paths, 1):
         print(f"     P{i}: {_short_path(p)}")
-    print(f"  Min vertex cut |C*|        = {m.min_vertex_cut_size} "
-          f"-> {sorted(m.min_vertex_cut) or '{}'}")
+    if m.source_target_adjacent:
+        print("  Min vertex cut |C*|        = none exists "
+              "(direct source -> target edge)")
+    else:
+        print(f"  Min vertex cut |C*|        = {m.min_vertex_cut_size} "
+              f"-> {sorted(m.min_vertex_cut) or '{}'}")
     print(f"  Min edge cut               = {m.min_edge_cut_size}")
     if m.cut_node_betweenness:
         print(f"  Cut-node betweenness       = {m.cut_node_betweenness}")
@@ -225,10 +229,11 @@ def print_comparison(reports: List[SecurityReport]) -> None:
         m = r.metrics
         reach = "yes" if m.is_reachable else "NO"
         cost = f"{m.shortest_path_cost:g}" if m.is_reachable else "-"
+        cut = "none" if m.min_vertex_cut_size is None else m.min_vertex_cut_size
         print(
             f"{r.spec.name[:26]:<26} {r.spec.kind:<14} {reach:<6} {cost:>7} "
             f"{m.num_shortest_paths:>4} {m.num_attack_paths:>5} "
-            f"{m.min_vertex_cut_size:>5} {r.score:>7} {r.grade:>5}"
+            f"{cut:>5} {r.score:>7} {r.grade:>5}"
         )
     print()
     print("Legend: #sh = #shortest paths | #atk = #attack paths | "

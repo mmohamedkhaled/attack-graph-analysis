@@ -34,13 +34,13 @@ from attack_graph.probes.wifi import AccessPoint
 #          score, grade). Mirrors the "Results" table in README.md.
 EXPECTED_TABLE = {
     "campus_cvss.json": (20.07, 1, 5, 2, 77.8, "B"),
-    "campus.json": (11, 2, 5, 2, 68.63, "C"),
+    "campus.json": (11, 2, 5, 2, 56.13, "C"),
     "deep_defense.json": (20, 1, 1, 1, 92.5, "A"),
     "highly_redundant.json": (3, 5, 5, 3, 19.05, "F"),
     "isolated_target.json": (None, 0, 0, 0, 100.0, "A"),
     "single_chokepoint.json": (9, 1, 1, 1, 83.75, "B"),
-    "social_influence.json": (10, 1, 4, 2, 73.77, "B"),
-    "supply_chain.json": (13, 2, 5, 2, 71.55, "B"),
+    "social_influence.json": (10, 1, 4, 2, 67.52, "C"),
+    "supply_chain.json": (13, 2, 5, 2, 77.8, "B"),
     "transport_road.json": (17, 1, 4, 2, 79.6, "B"),
 }
 

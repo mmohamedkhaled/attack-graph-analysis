@@ -14,11 +14,16 @@ it follows the textbook relaxation loop and additionally
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple
+from heapq import heappop, heappush
+from typing import Dict, List, Optional, Set, Tuple
 
 import networkx as nx
 
 _INF = float("inf")
+
+# Absolute slack when a path cost is compared with a budget, so that float
+# rounding cannot exclude a path that costs exactly the budget.
+_BUDGET_TOLERANCE = 1e-9
 
 
 def _format(values: Dict[str, float]) -> str:
@@ -138,3 +143,69 @@ def all_attack_paths(
             break
     return paths
 
+
+def _distances_to(
+    graph: nx.DiGraph, target: str, blocked: Set[str], limit: float
+) -> Dict[str, float]:
+    """Shortest distance to ``target`` without entering a ``blocked`` vertex.
+
+    Dijkstra on the reversed edges. Vertices further than ``limit`` are left out.
+    """
+    dist: Dict[str, float] = {}
+    heap = [(0.0, target)]
+    while heap:
+        d, v = heappop(heap)
+        if d > limit:
+            break
+        if v in dist:
+            continue
+        dist[v] = d
+        for u, _, w in graph.in_edges(v, data="weight"):
+            if u not in dist and u not in blocked:
+                heappush(heap, (d + w, u))
+    return dist
+
+
+def count_paths_within_budget(
+    graph: nx.DiGraph, source: str, target: str, budget: float, stop_at: int
+) -> int:
+    """Count simple s-t paths that cost at most ``budget``, up to ``stop_at``.
+
+    Depth first search. A step is taken only if the cost so far plus the
+    shortest distance to the target still fits the budget. That distance
+    ignores vertices already on the path, so every step taken leads to at least
+    one counted path and the search cannot get lost in dead ends. It returns as
+    soon as ``stop_at`` paths are found. All weights must be positive.
+    """
+    limit = budget + _BUDGET_TOLERANCE
+    path = [source]
+    on_path = {source}
+
+    def next_steps(u: str, cost: float):
+        # The extra tolerance covers the different summation order of the two
+        # parts; the exact check is made below, when the target is reached.
+        prune = limit + _BUDGET_TOLERANCE
+        to_target = _distances_to(graph, target, on_path, prune)
+        return iter([
+            (v, cost + w)
+            for _, v, w in graph.out_edges(u, data="weight")
+            if v in to_target and cost + w + to_target[v] <= prune
+        ])
+
+    count = 0
+    stack = [next_steps(source, 0.0)]
+    while stack and count < stop_at:
+        step = next(stack[-1], None)
+        if step is None:
+            stack.pop()
+            on_path.discard(path.pop())
+            continue
+        v, cost = step
+        if v == target:
+            if cost <= limit:
+                count += 1
+            continue
+        path.append(v)
+        on_path.add(v)
+        stack.append(next_steps(v, cost))
+    return count

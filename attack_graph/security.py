@@ -12,15 +12,29 @@ weighted blend of four graph-theoretic dimensions, each normalised so that
 Component (weight)  What it measures                             Direction
 ==================  ===========================================  ==================
 Attack cost  (35%)  shortest-path cost ``d(s, t)``               higher = more secure
-Path diversity (25%) number of *tied* shortest paths             fewer  = more secure
-Mitigation effort (25%) minimum vertex-cut cardinality ``|C*|`` lower  = more secure
+Affordable paths    attack paths that cost at most a fixed       fewer  = more secure
+(25%)               attacker budget
+Mitigation effort   minimum vertex-cut cardinality ``|C*|``      lower  = more secure
+(25%)
 Exposure  (15%)     number of distinct attack paths              fewer  = more secure
 ==================  ===========================================  ==================
+
+The score is *monotone*: making an attack easier (lowering an edge weight or
+adding an edge) never raises it. Each part is monotone by itself:
+
+* a lower weight or a new edge can only lower ``d(s, t)``;
+* the attacker budget is a fixed number, so a path that fits it still fits after
+  the change. A budget relative to ``d(s, t)``, or counting exact ties, does not
+  have this property;
+* a new edge can only enlarge the minimum vertex cut. When the source has a
+  direct edge to the target no vertex cut exists, and the part scores 0;
+* a new edge can only add attack paths.
 
 Interpretation of the directions:
 
 * A **high** cheapest-attack cost means exploitation is expensive.
-* **Few** shortest/attack paths means the attacker has limited options.
+* **Few** affordable paths, and few paths overall, mean the attacker has
+  limited options.
 * A **small** minimum vertex cut means only a handful of patches fully sever
   every attack route (cheap to fully mitigate).  Note this equals the maximum
   number of vertex-disjoint paths (Menger), so a small cut also means the
@@ -33,6 +47,7 @@ secure and the score is forced to 100 (grade A).
 
 from __future__ import annotations
 
+import math
 from typing import List, Optional, Tuple
 
 import networkx as nx
@@ -57,17 +72,18 @@ class ScoringConfig:
     Path penalties are applied as ``max(0, 100 - penalty * excess)`` where
     ``excess`` is the count above one (the best reachable case). The cut
     penalty is applied to the full cut size: ``max(0, 100 - 30 * |C*|)``.
-    ``COST_SCALE`` is an absolute number, so the attack cost sub-score depends
-    on the units of the edge weights.
+    ``COST_SCALE`` and ``ATTACKER_BUDGET`` are absolute numbers, so two of the
+    sub-scores depend on the units of the edge weights.
     """
 
     WEIGHT_ATTACK_COST = 0.35
-    WEIGHT_PATH_DIVERSITY = 0.25
+    WEIGHT_AFFORDABLE_PATHS = 0.25
     WEIGHT_MITIGATION = 0.25
     WEIGHT_EXPOSURE = 0.15
 
     COST_SCALE = 12.0          # d(s,t) that maps to a sub-score of 100
-    SHORTEST_PATH_PENALTY = 25.0   # per shortest path beyond the first
+    ATTACKER_BUDGET = 12.0     # paths up to this cost count as affordable
+    AFFORDABLE_PATH_PENALTY = 25.0  # per affordable path beyond the first
     CUT_PENALTY = 30.0             # per vertex in the minimum vertex cut
     ATTACK_PATH_PENALTY = 12.0     # per attack path beyond the first
 
@@ -99,8 +115,20 @@ def _clamp(x: float) -> float:
 # --------------------------------------------------------------------------- #
 # Metric computation.
 # --------------------------------------------------------------------------- #
-def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
-    """Compute every raw graph-theoretic metric for ``spec``."""
+def _affordable_path_stop(cfg: ScoringConfig) -> int:
+    """Number of affordable paths at which their sub-score has reached 0."""
+    if cfg.AFFORDABLE_PATH_PENALTY <= 0:
+        return 1
+    return 1 + math.ceil(100.0 / cfg.AFFORDABLE_PATH_PENALTY)
+
+
+def compute_metrics(
+    spec: GraphSpec, cfg: ScoringConfig = ScoringConfig()
+) -> SecurityMetrics:
+    """Compute every raw graph-theoretic metric for ``spec``.
+
+    ``cfg`` supplies the attacker budget used to count affordable paths.
+    """
     graph = build_digraph(spec)
     edges = [(u, v, d["weight"]) for u, v, d in graph.edges(data=True)]
 
@@ -116,6 +144,10 @@ def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
 
     attack_paths = shortest_paths.all_attack_paths(
         graph, spec.source, spec.target, cap=ATTACK_PATH_CAP
+    )
+    affordable_stop = _affordable_path_stop(cfg)
+    num_affordable = shortest_paths.count_paths_within_budget(
+        graph, spec.source, spec.target, cfg.ATTACKER_BUDGET, affordable_stop
     )
 
     max_k, disjoint = connectivity.max_vertex_disjoint_paths(
@@ -159,7 +191,7 @@ def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
         max_vertex_disjoint_paths=max_k,
         disjoint_paths=disjoint,
         min_vertex_cut=cut,
-        min_vertex_cut_size=len(cut),
+        min_vertex_cut_size=None if adjacent else len(cut),
         num_min_vertex_cuts=num_min_cuts,
         min_edge_cut_size=edge_cut,
         cut_node_betweenness=cut_betweenness,
@@ -168,6 +200,9 @@ def compute_metrics(spec: GraphSpec) -> SecurityMetrics:
         vertex_split_cut_size=None if adjacent else int(split_cut_value),
         source_target_adjacent=adjacent,
         attack_paths_capped=len(attack_paths) >= ATTACK_PATH_CAP,
+        num_affordable_paths=num_affordable,
+        affordable_paths_capped=num_affordable >= affordable_stop,
+        attacker_budget=cfg.ATTACKER_BUDGET,
     )
 
 
@@ -183,7 +218,7 @@ def compute_score(
         comp = [
             ScoreComponent("Attack cost", 100.0, cfg.WEIGHT_ATTACK_COST,
                            "target unreachable from source"),
-            ScoreComponent("Path diversity", 100.0, cfg.WEIGHT_PATH_DIVERSITY,
+            ScoreComponent("Affordable paths", 100.0, cfg.WEIGHT_AFFORDABLE_PATHS,
                            "no attack paths exist"),
             ScoreComponent("Mitigation effort", 100.0, cfg.WEIGHT_MITIGATION,
                            "nothing to mitigate"),
@@ -196,15 +231,25 @@ def compute_score(
     cost = metrics.shortest_path_cost or 0.0
     attack_cost_score = _clamp(cost / cfg.COST_SCALE * 100.0)
 
-    # 2. Path diversity: fewer tied shortest paths -> higher score.
-    diversity_score = _clamp(
-        100.0 - cfg.SHORTEST_PATH_PENALTY * max(0, metrics.num_shortest_paths - 1)
+    # 2. Affordable paths: fewer paths within the attacker budget -> higher score.
+    affordable_score = _clamp(
+        100.0 - cfg.AFFORDABLE_PATH_PENALTY * max(0, metrics.num_affordable_paths - 1)
     )
+    at_least = "at least " if metrics.affordable_paths_capped else ""
 
-    # 3. Mitigation effort: smaller min vertex cut -> higher score.
-    mitigation_score = _clamp(
-        100.0 - cfg.CUT_PENALTY * metrics.min_vertex_cut_size
-    )
+    # 3. Mitigation effort: smaller min vertex cut -> higher score. With a direct
+    # source -> target edge no vertex cut exists, so this is the worst case.
+    if metrics.min_vertex_cut_size is None:
+        mitigation_score = 0.0
+        mitigation_detail = "no vertex cut exists (direct source -> target edge)"
+    else:
+        mitigation_score = _clamp(
+            100.0 - cfg.CUT_PENALTY * metrics.min_vertex_cut_size
+        )
+        mitigation_detail = (
+            f"min vertex cut |C*| = {metrics.min_vertex_cut_size} "
+            f"({sorted(metrics.min_vertex_cut) or '-'})"
+        )
 
     # 4. Exposure: fewer total attack paths -> higher score.
     exposure_score = _clamp(
@@ -217,13 +262,13 @@ def compute_score(
             f"d(s,t) = {cost:g}",
         ),
         ScoreComponent(
-            "Path diversity", diversity_score, cfg.WEIGHT_PATH_DIVERSITY,
-            f"{metrics.num_shortest_paths} shortest path(s)",
+            "Affordable paths", affordable_score, cfg.WEIGHT_AFFORDABLE_PATHS,
+            f"{at_least}{metrics.num_affordable_paths} path(s) cost at most "
+            f"{metrics.attacker_budget:g}",
         ),
         ScoreComponent(
             "Mitigation effort", mitigation_score, cfg.WEIGHT_MITIGATION,
-            f"min vertex cut |C*| = {metrics.min_vertex_cut_size} "
-            f"({sorted(metrics.min_vertex_cut) or '-'})",
+            mitigation_detail,
         ),
         ScoreComponent(
             "Exposure", exposure_score, cfg.WEIGHT_EXPOSURE,
@@ -288,17 +333,17 @@ def _build_findings(spec: GraphSpec, metrics: SecurityMetrics,
     if metrics.source_target_adjacent:
         findings.append(
             f"The {kind.source_term} '{spec.source}' has a direct edge to the "
-            f"{kind.target_term} '{spec.target}', so no set of vertices can "
-            f"separate them. The vertex cut figures below do not apply."
+            f"{kind.target_term} '{spec.target}', so no vertex cut exists: no "
+            f"set of vertices can separate them. That edge must be removed first."
         )
-
-    findings.append(
-        f"Maximum vertex-disjoint {kind.path_term}s = "
-        f"{metrics.max_vertex_disjoint_paths} (Menger). Minimum vertex cut "
-        f"|C*| = {metrics.min_vertex_cut_size}: {kind.mitigating} "
-        f"{sorted(metrics.min_vertex_cut) or 'nothing'} severs every "
-        f"{kind.path_term}. These are the highest-priority mitigations."
-    )
+    else:
+        findings.append(
+            f"Maximum vertex-disjoint {kind.path_term}s = "
+            f"{metrics.max_vertex_disjoint_paths} (Menger). Minimum vertex cut "
+            f"|C*| = {metrics.min_vertex_cut_size}: {kind.mitigating} "
+            f"{sorted(metrics.min_vertex_cut) or 'nothing'} severs every "
+            f"{kind.path_term}. These are the highest-priority mitigations."
+        )
 
     if metrics.num_min_vertex_cuts is None:
         findings.append(
@@ -312,7 +357,7 @@ def _build_findings(spec: GraphSpec, metrics: SecurityMetrics,
             f"valid choice). Any of them is an equally minimal mitigation set."
         )
 
-    if metrics.min_vertex_cut_size >= 3:
+    if (metrics.min_vertex_cut_size or 0) >= 3:
         findings.append(
             f"A large minimum cut ({metrics.min_vertex_cut_size}) means many "
             f"{kind.vertex_term}s must be {kind.mitigate_verb}ed "
@@ -345,7 +390,7 @@ def analyze(spec: GraphSpec, cfg: ScoringConfig = ScoringConfig()) -> SecurityRe
     """Run the complete analysis pipeline and return a :class:`SecurityReport`."""
     from .vulnerabilities import compute_vulnerabilities
 
-    metrics = compute_metrics(spec)
+    metrics = compute_metrics(spec, cfg)
     score, components = compute_score(metrics, cfg)
     grade = _grade(score)
     findings = _build_findings(spec, metrics, components)
