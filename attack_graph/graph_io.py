@@ -15,7 +15,7 @@ A graph config file looks like this::
       "vertices": ["s", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "t"],
       "edges": [
         {"from": "s", "to": "v1", "weight": 2},
-        ["s", "v1", 2],
+        ["s", "v2", 4],
         {"from": "v1", "to": "v4", "cvss": "AV:A/AC:L/PR:L/UI:N"}
       ],
       "node_roles": {"s": "public web server", "t": "records database"}
@@ -169,5 +169,5 @@ def _edge_to_dict(edge: Edge) -> dict:
     out: dict = {"from": edge.source, "to": edge.target}
     if edge.cvss:
         out["cvss"] = edge.cvss
-    out["weight"] = round(edge.weight, 2)
+    out["weight"] = edge.weight  # full precision, so the graph round-trips
     return out

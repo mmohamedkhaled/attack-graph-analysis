@@ -50,7 +50,8 @@ Two questions then become graph problems:
 ## How it works
 
 **1. Graph model.** A graph is a JSON file with vertices, weighted directed
-edges, a source and a target. All weights must be positive.
+edges, a source and a target. Weights must be positive and finite, and each edge
+may be listed only once.
 
 ```json
 {
@@ -75,8 +76,8 @@ report; the maths is the same for every kind.
 **2. Shortest paths.** `attack_graph/shortest_paths.py` implements
 Bellman-Ford by hand (not a library call). It relaxes every edge up to
 `|V| - 1` times and stops early once a full pass changes nothing. Ties are
-found by keeping every edge with `dist[u] + w(u, v) == dist[v]` and listing all
-`s` to `t` paths through those edges.
+found by keeping every edge where `dist[u] + w(u, v)` equals `dist[v]` (up to
+float rounding) and listing all `s` to `t` paths through those edges.
 
 **3. Menger's Theorem.** The size of the minimum vertex cut is computed three
 times, and the report shows all three:
@@ -325,8 +326,6 @@ These coefficients are hand assigned heuristics, not measured values.
   returns. The hotspot severity floors use that one cut, so equally valid cut
   vertices can be ranked differently (in the campus graph, `v6` and `v7` are
   High while `v4` and `v5` are Medium).
-* Tied shortest paths are found by exact float comparison, so ties between
-  CVSS derived (floating point) costs can be missed.
 * Simple path enumeration stops at 5000 paths, and minimum cuts are only
   counted for graphs with at most 20 vertices and cuts of at most 5 vertices.
   The report says so when either limit is hit.

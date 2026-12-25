@@ -30,7 +30,7 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Dict, List, Optional, Set
 
 from ..construction import (
     _INFERRED_WEIGHT,
@@ -271,9 +271,10 @@ def from_wifi_scan(
     the AP is unknown). The cheapest path therefore reveals the easiest
     network to breach; the hotspot detector flags the weakest APs.
 
-    With ``dedupe_by_ssid`` only the first AP listed for each network name is
-    kept (e.g. one band of a dual-band router). Hidden networks are never
-    merged with each other; they are keyed by BSSID instead.
+    With ``dedupe_by_ssid`` only the AP that is cheapest to attack is kept for
+    each network name, because the attacker is free to choose it. Without it,
+    APs that share a name become separate nodes, named ``SSID (BSSID)``. Hidden
+    networks are never merged with each other; they are keyed by BSSID instead.
     """
     builder = GraphBuilder(
         name="WiFi Attack Surface",
@@ -289,13 +290,28 @@ def from_wifi_scan(
     )
     builder.add_host(target, role=target_role, observed=False)
 
-    seen_keys = set()
+    bssids: Dict[str, Set[str]] = {}
     for ap in aps:
-        key = ap.ssid if ap.ssid != "<hidden>" else ap.bssid
-        if dedupe_by_ssid and key in seen_keys:
-            continue
-        seen_keys.add(key)
-        node = ap.ssid if ap.ssid != "<hidden>" else ap.bssid
+        bssids.setdefault(ap.ssid, set()).add(ap.bssid)
+
+    def node_name(ap: AccessPoint) -> str:
+        if ap.ssid == "<hidden>":
+            return ap.bssid
+        if not dedupe_by_ssid and len(bssids[ap.ssid]) > 1:
+            return f"{ap.ssid} ({ap.bssid})"
+        return ap.ssid
+
+    # One AP per node: the cheapest to attack (the first one listed on a tie).
+    cheapest: Dict[str, AccessPoint] = {}
+    for ap in aps:
+        node = node_name(ap)
+        if node not in cheapest or (
+            wifi_weight(ap.signal, ap.security)
+            < wifi_weight(cheapest[node].signal, cheapest[node].security)
+        ):
+            cheapest[node] = ap
+
+    for node, ap in cheapest.items():
         role = (f"AP {ap.ssid} [{ap.security or 'open'}, sig {ap.signal}, "
                 f"ch {ap.channel}]")
         builder.add_host(node, role=role, observed=True)
@@ -311,7 +327,7 @@ def from_wifi_scan(
         )
     return builder.build(
         description=(
-            f"Constructed from a WiFi scan of {len(seen_keys)} AP(s). "
+            f"Constructed from a WiFi scan of {len(cheapest)} AP(s). "
             "Scanner->AP edges are observed (signal+security weight); "
             "AP->foothold edges are inferred (unknown LAN interior)."
         )

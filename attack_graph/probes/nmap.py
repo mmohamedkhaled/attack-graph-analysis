@@ -30,7 +30,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import Dict, List, Optional, Set, Union
 
 from ..construction import (
     _INFERRED_WEIGHT,
@@ -238,6 +238,8 @@ def from_nmap(
     *inferred* (gaining code execution is not directly measured by nmap). The
     cheapest path therefore names the easiest host to compromise first, and the
     hotspot detector ranks the most attractive first targets.
+
+    Hosts that share a hostname stay separate nodes, named ``hostname (ip)``.
     """
     builder = GraphBuilder(
         name="Nmap Attack Surface",
@@ -249,17 +251,21 @@ def from_nmap(
     builder.add_host(scanner, role="nmap scanner", observed=True)
     builder.add_host(target, role=target_role, observed=False)
 
-    # De-duplicate by node name (a hostname shared by several IPs).
-    seen = set()
-    observed_hosts = 0
-    for host in hosts:
-        if host.status != "up" or not host.ports:
-            continue
-        node = host.name
-        if node in seen:
-            continue
-        seen.add(node)
-        observed_hosts += 1
+    usable = [h for h in hosts if h.status == "up" and h.ports]
+    ips: Dict[str, Set[str]] = {}
+    for host in usable:
+        ips.setdefault(host.name, set()).add(host.ip)
+
+    # One entry per node. The same host can only repeat when scans were merged;
+    # then keep the record that is cheapest to attack.
+    nodes: Dict[str, NmapHost] = {}
+    for host in usable:
+        shared = len(ips[host.name]) > 1
+        node = f"{host.name} ({host.ip})" if shared else host.name
+        if node not in nodes or host_weight(host) < host_weight(nodes[node]):
+            nodes[node] = host
+
+    for node, host in nodes.items():
         role = (
             f"{host.ip} [{host.os or 'unknown OS'}] "
             f"services: {host.services_summary()}"
@@ -277,7 +283,7 @@ def from_nmap(
 
     return builder.build(
         description=(
-            f"Constructed from nmap scan of {observed_hosts} up host(s) with "
+            f"Constructed from nmap scan of {len(nodes)} up host(s) with "
             "open ports. scanner->host edges are observed (service-attackability "
             "weight); host->foothold edges are inferred (actual exploitation "
             "not measured by nmap)."

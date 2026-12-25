@@ -10,6 +10,7 @@ different modules decoupled: ``graph_io`` builds a :class:`GraphSpec`,
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
 
@@ -75,6 +76,7 @@ class GraphSpec:
         if self.source == self.target:
             raise ValueError("Source and target must be distinct vertices.")
         index = set(self.vertices)
+        seen = set()
         for edge in self.edges:
             if edge.source not in index or edge.target not in index:
                 raise ValueError(
@@ -83,6 +85,17 @@ class GraphSpec:
                 )
             if edge.source == edge.target:
                 raise ValueError(f"Self-loop on '{edge.source}' is not allowed.")
+            if (edge.source, edge.target) in seen:
+                raise ValueError(
+                    f"Edge ({edge.source}, {edge.target}) is listed more than "
+                    f"once; keep a single weight for it."
+                )
+            seen.add((edge.source, edge.target))
+            if not math.isfinite(edge.weight):
+                raise ValueError(
+                    f"Edge ({edge.source}, {edge.target}) has weight "
+                    f"{edge.weight}; weights must be finite numbers."
+                )
             if edge.weight <= 0:
                 raise ValueError(
                     f"Edge ({edge.source}, {edge.target}) has non-positive "

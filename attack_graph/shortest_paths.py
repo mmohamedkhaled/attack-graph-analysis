@@ -14,6 +14,7 @@ it follows the textbook relaxation loop and additionally
 
 from __future__ import annotations
 
+import math
 from heapq import heappop, heappush
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -106,13 +107,15 @@ def shortest_path_dag(
 ) -> nx.DiGraph:
     """Build the sub-DAG of edges that lie on *some* shortest path.
 
-    An edge ``(u, v)`` qualifies when ``dist[u] + w(u, v) == dist[v]``.
+    An edge ``(u, v)`` qualifies when ``dist[u] + w(u, v)`` equals ``dist[v]``.
+    The comparison uses :func:`math.isclose`, so ties between CVSS derived
+    (floating point) costs are not lost to rounding.
     Enumerating paths inside this DAG recovers every tied shortest path that a
     single predecessor pointer would miss.
     """
     dag = nx.DiGraph()
     for u, v, w in edges:
-        if dist[u] != _INF and dist[u] + w == dist[v]:
+        if dist[u] != _INF and math.isclose(dist[u] + w, dist[v]):
             dag.add_edge(u, v, weight=w)
     return dag
 

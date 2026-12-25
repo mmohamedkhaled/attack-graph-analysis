@@ -155,8 +155,8 @@ def print_report(report: SecurityReport) -> None:
     if cvss_edges:
         print(_box("EDGE WEIGHTS  (CVSS-derived, auditable)"))
         for e in cvss_edges:
-            print(f"  {e.source:>3} -> {e.target:<3}  w={e.weight:>5.2f}   "
-                  f"{e.weight_basis}")
+            basis = e.weight_basis or f"weight given in the file; CVSS {e.cvss}"
+            print(f"  {e.source:>3} -> {e.target:<3}  w={e.weight:>5.2f}   {basis}")
 
     print(_box("CONNECTIVITY  (Menger's Theorem)"))
     print(f"  Max vertex-disjoint paths = {m.max_vertex_disjoint_paths}")
