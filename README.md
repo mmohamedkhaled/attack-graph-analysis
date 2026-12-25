@@ -258,8 +258,8 @@ domains. They are not real networks.
 | Physical, everything required | `AV:P/AC:H/PR:H/UI:R` | 0.121 | 10.00 |
 
 `graphs/campus_cvss.json` keeps the campus topology but gives each edge a
-CVSS vector that I chose to describe a plausible exploit (the `cve` field is a
-text description, not a real CVE ID). With these weights there is one
+CVSS vector that I chose to describe a plausible exploit (the `exploit` field is
+a text description for readers and is not used in the analysis). With these weights there is one
 shortest path, `s -> v1 -> v4 -> v7 -> t`, with cost 20.07. This number
 **cannot** be compared with the course project's 11: its weights are on a 1 to
 5 scale and the CVSS weights on a 1 to 10 scale. The change of grade from C to

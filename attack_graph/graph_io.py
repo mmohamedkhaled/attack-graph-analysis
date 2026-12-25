@@ -27,8 +27,11 @@ Edges may be written in three forms:
 * a compact triple ``[u, v, w]``;
 * a CVSS-derived object ``{"from", "to", "cvss"}`` whose weight is computed
   at load time from the CVSS v3.1 Exploitability metrics (see
-  :mod:`attack_graph.weights`).  An optional ``cve`` label is recorded for
-  auditability but does not affect the weight.
+  :mod:`attack_graph.weights`).
+
+Any other key on an edge is ignored. ``campus_cvss.json`` uses an ``exploit``
+key to describe each attack step for human readers. It is not loaded, so it is
+lost when the graph is saved again.
 
 Both ``weight`` and ``cvss`` may be given together -- ``weight`` wins, but
 the CVSS vector is still stored on the edge for documentation.
