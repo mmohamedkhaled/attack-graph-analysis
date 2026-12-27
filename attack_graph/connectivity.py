@@ -49,6 +49,11 @@ def min_vertex_cut(graph: nx.DiGraph, source: str, target: str) -> Set[str]:
     """Minimum-cardinality s-t vertex cut via NetworkX (Menger RHS)."""
     if not nx.has_path(graph, source, target):
         return set()
+    if graph.has_edge(target, source):
+        # This edge is on no simple s-t path, so it cannot change the cut. Older
+        # NetworkX versions (3.4.2, for example) return an empty cut if it exists.
+        graph = graph.copy()
+        graph.remove_edge(target, source)
     return set(nx.minimum_node_cut(graph, source, target))
 
 

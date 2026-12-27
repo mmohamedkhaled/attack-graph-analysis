@@ -17,6 +17,13 @@ from attack_graph.connectivity import (
 )
 
 
+def test_edge_from_target_to_source_does_not_change_the_cut() -> None:
+    """Regression: with NetworkX 3.4.2 this gave an empty cut."""
+    graph = nx.DiGraph([("s", "a"), ("a", "t"), ("t", "s")])
+    assert min_vertex_cut(graph, "s", "t") == {"a"}
+    assert graph.has_edge("t", "s")  # the input graph is not modified
+
+
 def test_cut_size_matches_exhaustive_search() -> None:
     rng = random.Random(1927)
     sizes: Counter = Counter()

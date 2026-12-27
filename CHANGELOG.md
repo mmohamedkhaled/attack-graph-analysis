@@ -20,6 +20,8 @@ New scores: campus 56.13 (was 68.63), social influence 67.52 (was 73.77), supply
 chain 77.8 (was 71.55). The other six presets are unchanged.
 
 ### Fixed
+- With older NetworkX versions (3.4.2, for example), an edge from target to
+  source gave an empty vertex cut and 100 for mitigation effort.
 - NaN and infinite edge weights are rejected. They used to give 100 (A).
 - Edges that are listed twice are rejected. The last one used to win silently.
 - WiFi: when access points share a name, the one that is cheapest to attack is

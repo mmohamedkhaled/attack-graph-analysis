@@ -76,7 +76,8 @@ and max flow internally. The independent check is an exhaustive search over sets
 vertices, which uses only reachability. It runs on graphs with at most 20 vertices
 and cuts of at most 5, and also counts how many minimum cuts exist.
 [test_connectivity.py](tests/test_connectivity.py) compares all four on 600 random
-graphs.
+graphs. This test found a real error: NetworkX 3.4.2 returns an empty cut when there
+is an edge from `t` back to `s`, so the code now removes that edge first.
 
 On the campus graph the size is 2, and there are five minimum cuts: `{v3, v4}`,
 `{v4, v5}`, `{v4, v6}`, `{v5, v7}`, `{v6, v7}`. The course project chose
