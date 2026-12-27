@@ -46,8 +46,8 @@ analysis; see [domains.py](attack_graph/domains.py).
 
 ## Shortest paths
 
-[shortest_paths.py](attack_graph/shortest_paths.py) implements Bellman-Ford by
-hand (not a library call). It relaxes every edge up to `|V| - 1` times and stops
+[shortest_paths.py](attack_graph/shortest_paths.py) implements Bellman-Ford
+directly (not a library call). It relaxes every edge up to `|V| - 1` times and stops
 once a full pass changes nothing. Ties are found by keeping every edge where
 `dist[u] + w(u, v)` equals `dist[v]` (up to float rounding) and listing all `s` to
 `t` paths through those edges.

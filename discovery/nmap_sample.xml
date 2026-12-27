@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  SYNTHETIC sample of `nmap -sV -oX` output, written by hand for offline demos
+  SYNTHETIC sample of `nmap -sV -oX` output for offline demos
   and tests. It is NOT a real scan. Addresses use the RFC 5737 documentation
   range (192.0.2.0/24) and hostnames use the reserved .example domain.
 -->

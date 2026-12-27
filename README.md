@@ -32,7 +32,7 @@ checked by [tests/test_results.py](tests/test_results.py).
 
 ## How it works
 
-* **Cheapest path:** Bellman-Ford, written by hand.
+* **Cheapest path:** Bellman-Ford, not a library call.
 * **Smallest blocking set:** Menger's Theorem and max flow, checked on small
   graphs by an exhaustive search that uses no flow.
 * **Score:** a weighted sum of attack cost, affordable paths, blocking set size
@@ -75,12 +75,12 @@ consistent, but still not validated against real incidents.
 
 ## Limitations
 
-* The score formula and its constants are hand made.
+* The score formula is a choice, not fitted to data.
 * CVSS scores are a weak guide to which vulnerabilities are really attacked
   (Allodi and Massacci, 2017).
 * Weights are my judgement, and one step never changes the cost of the next.
 * Only scores on the same weight scale can be compared.
-* All graphs are small and hand made, not real networks.
+* All graphs are small examples, not real networks.
 
 ## Run it
 
@@ -102,6 +102,8 @@ implemented the idea in code and extended it into this repository.
 `course_project/reproduction.py` reproduces the original analysis, and the
 `attack_graph` package generalises that code. This is a course project
 extension, not published research.
+
+Claude Code helped with the code and the documentation of this repository.
 
 ## License
 

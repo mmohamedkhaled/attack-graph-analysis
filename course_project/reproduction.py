@@ -381,7 +381,7 @@ def all_minimum_vertex_cuts(
 # ===========================================================================
 
 def layered_positions(layers: Dict[int, List[str]]) -> Dict[str, Tuple[float, float]]:
-    """Hand-tuned left-to-right layout mirroring the course project's figure.
+    """Fixed left-to-right layout mirroring the course project's figure.
 
     x grows from the source (Layer 0) on the left to the target (Layer 4) on
     the right; y is set so that v1/v4/v7 sit on the upper channel and
