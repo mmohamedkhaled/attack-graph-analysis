@@ -36,10 +36,11 @@ are still included did not change.
 - `save_graph` keeps full weight precision, so CVSS graphs survive save and load.
 - Tied shortest paths are found with `math.isclose`, so ties between CVSS
   derived costs are not missed.
-- Five vectors in `campus_cvss.json` did not fit their exploit: SMB relay (two
-  edges), Kerberoasting, default credentials and the step from the file server to
-  Active Directory. The cheapest path is now `s -> v3 -> v5 -> v6 -> t` with cost
-  17.88 (was `s -> v1 -> v4 -> v7 -> t` with 20.07). The score is still 77.8 (B).
+- Six vectors in `campus_cvss.json` did not fit their exploit: the first step to
+  the file server, SMB relay (two edges), Kerberoasting, default credentials and
+  the step from the file server to Active Directory. The cheapest path is still
+  `s -> v1 -> v4 -> v7 -> t`, now with cost 19.31 (was 20.07). The score is still
+  77.8 (B).
 - setuptools license deprecation warnings.
 - `aga --nmap FILE` no longer crashes with a traceback when the file is
   missing or the XML is malformed; it prints an error and exits with code 1.

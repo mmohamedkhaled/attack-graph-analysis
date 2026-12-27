@@ -113,7 +113,7 @@ These rows are checked by [test_results.py](tests/test_results.py).
 `graphs/campus_cvss.json` keeps the campus topology but gives each edge a CVSS
 vector that I chose to describe a plausible exploit. The `exploit` field is a text
 description for readers and is not used in the analysis. With these weights there
-is one shortest path, `s -> v3 -> v5 -> v6 -> t`, with cost 17.88. This number
+is one shortest path, `s -> v1 -> v4 -> v7 -> t`, with cost 19.31. This number
 **cannot** be compared with the course project's 11: its weights are on a 1 to 5
 scale and the CVSS weights on a 1 to 10 scale. The change of grade from C to B
 comes mostly from that change of scale.

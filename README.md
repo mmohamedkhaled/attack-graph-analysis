@@ -18,7 +18,7 @@ blocking set.*
 Graph                          Reach   d(s,t)  #sh  #atk  |C*|   Score Grade
 ----------------------------------------------------------------------------
 Campus Network                 yes         11    2     5     2   56.13     C
-Campus Network (CVSS-weighted) yes    17.8794    1     5     2    77.8     B
+Campus Network (CVSS-weighted) yes    19.3112    1     5     2    77.8     B
 Deep Defense                   yes         20    1     1     1    92.5     A
 Highly Redundant               yes          3    5     5     3   19.05     F
 Isolated Target                NO           -    0     0     0   100.0     A
