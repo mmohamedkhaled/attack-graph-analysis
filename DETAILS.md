@@ -143,7 +143,7 @@ Version 0.1.0 counted tied shortest paths instead of affordable paths, and gave 
 for mitigation effort when no vertex cut exists. This compares the two versions:
 
 ```bash
-git worktree add ../aga-0.1.0 v0.1.0
+git worktree add -q ../aga-0.1.0 v0.1.0
 PYTHONPATH=../aga-0.1.0 python scripts/score_changes.py
 python scripts/score_changes.py
 git worktree remove ../aga-0.1.0
