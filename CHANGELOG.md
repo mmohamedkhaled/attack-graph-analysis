@@ -64,6 +64,7 @@ are still included did not change.
 - The `cve` field in `campus_cvss.json` is renamed `exploit`.
 - Formulas, commands and further limitations moved from the README to DETAILS.md.
 - `scripts/reproduce.sh` stops with a clear message on Python older than 3.12.
+- Only a published GitHub release uploads to PyPI, no longer a pushed tag.
 - The vertex-splitting max flow is now computed in every analysis and shown
   next to the other two Menger values. The three are not independent (see
   above).

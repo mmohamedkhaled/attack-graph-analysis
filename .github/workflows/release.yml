@@ -1,6 +1,8 @@
 name: Release
 
-# Publish to PyPI when a GitHub release is published, or a v* tag is pushed.
+# Publish to PyPI when a GitHub release is published. Pushing a tag alone does
+# nothing: a release also creates its tag, so a tag trigger would start this
+# workflow twice.
 #
 # Uses PyPI TRUSTED PUBLISHING (OIDC) -- no API token stored as a secret.
 # One-time setup required on PyPI:
@@ -16,8 +18,6 @@ name: Release
 on:
   release:
     types: [published]
-  push:
-    tags: ["v*"]
 
 permissions:
   contents: read
