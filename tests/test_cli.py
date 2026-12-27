@@ -130,7 +130,7 @@ def _score_line(out: str) -> str:
     [
         (["graphs/campus.json"], "11", "56.13 (C)", "4 path(s) cost at most 12"),
         (["graphs/transport_road.json"], "17", "79.6 (B)", "on the cheapest route"),
-        (["graphs/campus_cvss.json"], "20.0742", "77.8 (B)", "CVSS AV:N/AC:L/PR:L/UI:N"),
+        (["graphs/campus_cvss.json"], "17.8794", "77.8 (B)", "CVSS AV:N/AC:L/PR:L/UI:N"),
         (["--construct", "3-tier-webapp"], "9", "60.15 (C)", "Access    : none"),
         (["--discover", "discovery/foothold_web.json"], "6", "59.45 (C)",
          "Access    : minimal"),

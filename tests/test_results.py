@@ -33,7 +33,7 @@ from attack_graph.probes.wifi import AccessPoint
 # name -> (d(s,t) rounded to 2 dp or None, #shortest, #attack paths, |C*|,
 #          score, grade). Mirrors the "Results" table in README.md.
 EXPECTED_TABLE = {
-    "campus_cvss.json": (20.07, 1, 5, 2, 77.8, "B"),
+    "campus_cvss.json": (17.88, 1, 5, 2, 77.8, "B"),
     "campus.json": (11, 2, 5, 2, 56.13, "C"),
     "deep_defense.json": (20, 1, 1, 1, 92.5, "A"),
     "highly_redundant.json": (3, 5, 5, 3, 19.05, "F"),
@@ -78,6 +78,11 @@ def test_campus_matches_course_project(graphs_dir: Path) -> None:
     ]
     # Five minimum cuts of size 2 exist; the course project's {v4, v5} is one of them.
     assert m.num_min_vertex_cuts == 5
+
+
+def test_campus_cvss_cheapest_path(graphs_dir: Path) -> None:
+    metrics = analyze(load_graph(graphs_dir / "campus_cvss.json")).metrics
+    assert metrics.shortest_paths == [["s", "v3", "v5", "v6", "t"]]
 
 
 def test_bundled_presets_identical_to_graphs_dir(repo_root: Path) -> None:

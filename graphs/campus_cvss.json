@@ -7,12 +7,12 @@
   "edges": [
     {"from": "s",  "to": "v1", "cvss": "AV:N/AC:L/PR:N/UI:N", "exploit": "remote RCE on public web app"},
     {"from": "s",  "to": "v2", "cvss": "AV:N/AC:H/PR:N/UI:N", "exploit": "race condition in mail relay"},
-    {"from": "s",  "to": "v3", "cvss": "AV:N/AC:L/PR:N/UI:R", "exploit": "stored-XSS pivoted via file server (phish)"},
-    {"from": "v1", "to": "v4", "cvss": "AV:A/AC:L/PR:L/UI:N", "exploit": "SMB relay onto internal pivot host"},
-    {"from": "v2", "to": "v4", "cvss": "AV:A/AC:L/PR:L/UI:N", "exploit": "SMB relay onto internal pivot host"},
-    {"from": "v3", "to": "v5", "cvss": "AV:L/AC:H/PR:H/UI:N", "exploit": "local privesc to domain admin on AD"},
+    {"from": "s",  "to": "v3", "cvss": "AV:N/AC:L/PR:N/UI:R", "exploit": "malicious document sent by email and opened on the file server"},
+    {"from": "v1", "to": "v4", "cvss": "AV:A/AC:H/PR:N/UI:N", "exploit": "SMB relay onto internal pivot host"},
+    {"from": "v2", "to": "v4", "cvss": "AV:A/AC:H/PR:N/UI:N", "exploit": "SMB relay onto internal pivot host"},
+    {"from": "v3", "to": "v5", "cvss": "AV:N/AC:L/PR:L/UI:N", "exploit": "abuse of misconfigured Active Directory permissions with a normal domain account"},
     {"from": "v4", "to": "v5", "cvss": "AV:N/AC:L/PR:L/UI:N", "exploit": "Kerberoasting across the subnet"},
-    {"from": "v4", "to": "v7", "cvss": "AV:A/AC:L/PR:L/UI:N", "exploit": "default creds on backup gateway"},
+    {"from": "v4", "to": "v7", "cvss": "AV:A/AC:L/PR:N/UI:N", "exploit": "default creds on backup gateway"},
     {"from": "v5", "to": "v6", "cvss": "AV:N/AC:L/PR:H/UI:N", "exploit": "app-server admin service abuse"},
     {"from": "v6", "to": "t",  "cvss": "AV:N/AC:L/PR:L/UI:N", "exploit": "DB account with low privileges"},
     {"from": "v7", "to": "t",  "cvss": "AV:L/AC:L/PR:H/UI:N", "exploit": "local dump of backup DB image"}
