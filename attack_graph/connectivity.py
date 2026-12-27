@@ -95,6 +95,24 @@ def vertex_splitting_min_cut(
     return cut_value, cut_vertices
 
 
+def single_points_of_failure(
+    graph: nx.DiGraph, source: str, target: str
+) -> Set[str]:
+    """Vertices that every s-t path uses (empty if the target is unreachable).
+
+    Exact: each candidate is removed and reachability is tested again. A vertex
+    on every path is also on any one path, so only that path is checked.
+    """
+    if not nx.has_path(graph, source, target):
+        return set()
+    return {
+        v for v in nx.shortest_path(graph, source, target)[1:-1]
+        if not nx.has_path(
+            graph.subgraph(n for n in graph.nodes if n != v), source, target
+        )
+    }
+
+
 def min_edge_cut_size(graph: nx.DiGraph, source: str, target: str) -> int:
     """Cardinality of the minimum s-t *edge* cut (== max edge-disjoint paths)."""
     if not nx.has_path(graph, source, target):

@@ -84,7 +84,6 @@ consistent, but still not validated against real incidents.
 * Weights are my judgement, and one step never changes the cost of the next.
 * Only scores on the same weight scale can be compared.
 * All graphs are small and hand made, not real networks.
-* Listing all paths can take exponential time on dense cyclic graphs.
 
 ## Run it
 

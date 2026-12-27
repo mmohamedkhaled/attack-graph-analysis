@@ -20,6 +20,12 @@ New scores: campus 56.13 (was 68.63), social influence 67.52 (was 73.77), supply
 chain 77.8 (was 71.55). The other six presets are unchanged.
 
 ### Fixed
+- The path search could take exponential time in a dead end, even to find one path.
+  It now checks that the target is still reachable before each step. Tied shortest
+  paths are listed up to the same cap of 5000.
+- A host could be reported as a single point of failure only because the first 5000
+  paths shared it. This is now checked exactly, by removing the host.
+- The report says when the share of paths per host is an estimate.
 - With older NetworkX versions (3.4.2, for example), an edge from target to
   source gave an empty vertex cut and 100 for mitigation effort.
 - NaN and infinite edge weights are rejected. They used to give 100 (A).

@@ -131,9 +131,16 @@ class SecurityMetrics:
     # independent check. None when no cut exists or the graph is too large.
     exhaustive_cut_size: Optional[int] = None
     source_target_adjacent: bool = False
-    # True when path enumeration hit its cap, so num_attack_paths is a
-    # lower bound rather than an exact count.
+    # The listed paths behind num_attack_paths. When more exist than the cap
+    # allows, the flag is True and the count is a lower bound. The same holds
+    # for the tied shortest paths.
+    attack_paths: List[List[str]] = field(default_factory=list)
     attack_paths_capped: bool = False
+    shortest_paths_capped: bool = False
+    # Attack paths counted for the exposure sub-score. Counting stops once the
+    # sub-score has reached 0; the flag then says it is a lower bound.
+    num_exposure_paths: int = 0
+    exposure_paths_capped: bool = False
     # Simple paths that cost at most ``attacker_budget``. Counting stops once
     # the sub-score has reached 0; the flag then says it is a lower bound.
     num_affordable_paths: int = 0
@@ -176,6 +183,9 @@ class VulnerabilityReport:
     hotspots: List[NodeVulnerability]
     attack_path_count: int
     has_single_point_of_failure: bool
+    # True when there were too many paths to list, so that each path_coverage
+    # comes from the listed paths only. Single points of failure stay exact.
+    path_shares_estimated: bool = False
 
     def top(self, n: int = 5) -> List[NodeVulnerability]:
         """Return the ``n`` most severe vulnerabilities."""

@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import math
 from heapq import heappop, heappush
-from typing import Dict, List, Optional, Set, Tuple
+from itertools import islice
+from typing import Dict, Iterator, List, Optional, Set, Tuple
 
 import networkx as nx
 
@@ -120,39 +121,17 @@ def shortest_path_dag(
     return dag
 
 
-def all_shortest_paths(
-    dist: Dict[str, float],
-    edges: List[Tuple[str, str, float]],
-    source: str,
-    target: str,
-) -> List[List[str]]:
-    """Return every shortest s-t path (handles ties)."""
-    if dist.get(target, _INF) == _INF:
-        return []
-    dag = shortest_path_dag(dist, edges)
-    if source not in dag or target not in dag:
-        return []
-    return [list(p) for p in nx.all_simple_paths(dag, source, target)]
-
-
-def all_attack_paths(
-    graph: nx.DiGraph, source: str, target: str, cap: int = 5000
-) -> List[List[str]]:
-    """Enumerate all simple s-t attack paths, capped to avoid combinatorial blow-up."""
-    paths: List[List[str]] = []
-    for path in nx.all_simple_paths(graph, source, target):
-        paths.append(list(path))
-        if len(paths) >= cap:
-            break
-    return paths
-
-
 def _distances_to(
-    graph: nx.DiGraph, target: str, blocked: Set[str], limit: float
+    incoming: Dict[str, List[Tuple[str, float]]],
+    target: str,
+    blocked: Set[str],
+    limit: float,
 ) -> Dict[str, float]:
     """Shortest distance to ``target`` without entering a ``blocked`` vertex.
 
-    Dijkstra on the reversed edges. Vertices further than ``limit`` are left out.
+    Dijkstra on the reversed edges: ``incoming[v]`` lists ``(u, weight)`` for each
+    edge ``u -> v``. A vertex that is missing from the result cannot reach the
+    target at all, or only at a distance above ``limit``.
     """
     dist: Dict[str, float] = {}
     heap = [(0.0, target)]
@@ -163,41 +142,48 @@ def _distances_to(
         if v in dist:
             continue
         dist[v] = d
-        for u, _, w in graph.in_edges(v, data="weight"):
+        for u, w in incoming[v]:
             if u not in dist and u not in blocked:
                 heappush(heap, (d + w, u))
     return dist
 
 
-def count_paths_within_budget(
-    graph: nx.DiGraph, source: str, target: str, budget: float, stop_at: int
-) -> int:
-    """Count simple s-t paths that cost at most ``budget``, up to ``stop_at``.
+def simple_paths(
+    graph: nx.DiGraph, source: str, target: str, budget: float = _INF
+) -> Iterator[List[str]]:
+    """Yield the simple s-t paths that cost at most ``budget`` (default: all).
 
-    Depth first search. A step is taken only if the cost so far plus the
-    shortest distance to the target still fits the budget. That distance
-    ignores vertices already on the path, so every step taken leads to at least
-    one counted path and the search cannot get lost in dead ends. It returns as
-    soon as ``stop_at`` paths are found. All weights must be positive.
+    Depth first search. Before the path is extended to a vertex, the search
+    checks that the target can still be reached from there without using a
+    vertex already on the path, and within the budget. Every extension therefore
+    leads to at least one path, so the search cannot get lost in a dead end and
+    the time per path is polynomial. ``networkx.all_simple_paths`` has no such
+    check and can take exponential time to find one path. All weights must be
+    positive.
     """
     limit = budget + _BUDGET_TOLERANCE
+    # Plain lists: the search reads the neighbours very often.
+    outgoing: Dict[str, List[Tuple[str, float]]] = {v: [] for v in graph.nodes}
+    incoming: Dict[str, List[Tuple[str, float]]] = {v: [] for v in graph.nodes}
+    for u, v, w in graph.edges(data="weight", default=1.0):
+        outgoing[u].append((v, w))
+        incoming[v].append((u, w))
     path = [source]
     on_path = {source}
 
-    def next_steps(u: str, cost: float):
+    def next_steps(u: str, cost: float) -> Iterator[Tuple[str, float]]:
         # The extra tolerance covers the different summation order of the two
         # parts; the exact check is made below, when the target is reached.
         prune = limit + _BUDGET_TOLERANCE
-        to_target = _distances_to(graph, target, on_path, prune)
+        to_target = _distances_to(incoming, target, on_path, prune)
         return iter([
             (v, cost + w)
-            for _, v, w in graph.out_edges(u, data="weight")
+            for v, w in outgoing[u]
             if v in to_target and cost + w + to_target[v] <= prune
         ])
 
-    count = 0
     stack = [next_steps(source, 0.0)]
-    while stack and count < stop_at:
+    while stack:
         step = next(stack[-1], None)
         if step is None:
             stack.pop()
@@ -206,9 +192,51 @@ def count_paths_within_budget(
         v, cost = step
         if v == target:
             if cost <= limit:
-                count += 1
+                yield [*path, target]
             continue
         path.append(v)
         on_path.add(v)
         stack.append(next_steps(v, cost))
-    return count
+
+
+def all_shortest_paths(
+    dist: Dict[str, float],
+    edges: List[Tuple[str, str, float]],
+    source: str,
+    target: str,
+    cap: int = 5000,
+) -> List[List[str]]:
+    """Return the shortest s-t paths (handles ties), at most ``cap`` of them."""
+    if dist.get(target, _INF) == _INF:
+        return []
+    dag = shortest_path_dag(dist, edges)
+    if source not in dag or target not in dag:
+        return []
+    return list(islice(simple_paths(dag, source, target), cap))
+
+
+def vertices_on_shortest_paths(
+    dist: Dict[str, float], edges: List[Tuple[str, str, float]], target: str
+) -> Set[str]:
+    """Every vertex that lies on some shortest path to ``target``.
+
+    Exact even when there are too many tied paths to list.
+    """
+    dag = shortest_path_dag(dist, edges)
+    if target not in dag:
+        return set()
+    return nx.ancestors(dag, target) | {target}
+
+
+def all_attack_paths(
+    graph: nx.DiGraph, source: str, target: str, cap: int = 5000
+) -> List[List[str]]:
+    """Return the simple s-t attack paths, at most ``cap`` of them."""
+    return list(islice(simple_paths(graph, source, target), cap))
+
+
+def count_paths_within_budget(
+    graph: nx.DiGraph, source: str, target: str, budget: float, stop_at: int
+) -> int:
+    """Count simple s-t paths that cost at most ``budget``, up to ``stop_at``."""
+    return sum(1 for _ in islice(simple_paths(graph, source, target, budget), stop_at))

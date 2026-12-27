@@ -161,16 +161,20 @@ attack_graph 0.2.0
   s -> v1 lowered to 1.98    56.07 (C)
 ```
 
-Affordable paths are counted by a depth first search that takes a step only if the
-target can still be reached within the budget. It stops at five paths, when the sub
-score is already 0. Tied shortest paths are still reported, but are not part of the
-score.
+Paths are found by a depth first search. Before it extends a path to a host, it
+checks that the target can still be reached from there without using a host already
+on the path, and within the budget. It therefore never gets lost in a dead end.
+[test_paths.py](tests/test_paths.py) compares it with `networkx.all_simple_paths` on
+1500 random graphs. For the score, counting stops as soon as the sub score is 0: at 5
+affordable paths, and at 10 paths in total. Tied shortest paths are still reported,
+but are not part of the score.
 
 ## Hotspots
 
 For each vertex the report combines how cheap it is to reach, its betweenness
 centrality, the share of `s` to `t` paths through it, and whether it is in the
-minimum cut or on every path. Fixed rules then set a lowest severity: on every path
+minimum cut or on every path. The last check is exact: the vertex is removed and
+reachability is tested again. Fixed rules then set a lowest severity: on every path
 gives at least Critical, in the chosen minimum cut at least High, on a shortest path
 at least Medium.
 
@@ -261,7 +265,7 @@ cyclic graphs, which uses a fixed seed (42).
 
 ## Further limitations
 
-The six most important ones are in the [README](README.md#limitations).
+The most important ones are in the [README](README.md#limitations).
 
 * Attack cost and affordable paths both compare costs with the constant 12. Every
   path in `campus_cvss.json` costs more than that, so both parts are at 100 and small
@@ -272,7 +276,9 @@ The six most important ones are in the [README](README.md#limitations).
   The hotspot rules use that one cut, so equally valid cut vertices can be ranked
   differently (in the campus graph, `v6` and `v7` are High while `v4` and `v5` are
   Medium).
-* The count of all paths stops at 5000. The report says so, and also when a graph is
+* The report lists at most 5000 paths. If there are more, the share of paths that each
+  vertex carries is an estimate from the first ones found, which are not a random
+  sample, and the hotspot ranking uses it. The report says so, and also when a graph is
   too large for the exhaustive cut search.
 * Allodi and Massacci studied CVSS v2 and attacks on user machines. Their result may
   not carry over exactly to CVSS v3.1 or to servers.

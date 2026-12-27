@@ -88,7 +88,7 @@ class ScoringConfig:
     ATTACK_PATH_PENALTY = 12.0     # per attack path beyond the first
 
 
-# Upper bound on enumerated simple s-t paths (enumeration is exponential).
+# Upper bound on listed simple s-t paths (their number can be exponential).
 ATTACK_PATH_CAP = 5000
 
 # Letter-grade thresholds (>= threshold).
@@ -108,6 +108,11 @@ def _grade(score: float) -> str:
     return "F"
 
 
+def _at_least(capped: bool) -> str:
+    """Prefix for a count that stopped early."""
+    return "at least " if capped else ""
+
+
 def _clamp(x: float) -> float:
     return max(0.0, min(100.0, x))
 
@@ -115,11 +120,11 @@ def _clamp(x: float) -> float:
 # --------------------------------------------------------------------------- #
 # Metric computation.
 # --------------------------------------------------------------------------- #
-def _affordable_path_stop(cfg: ScoringConfig) -> int:
-    """Number of affordable paths at which their sub-score has reached 0."""
-    if cfg.AFFORDABLE_PATH_PENALTY <= 0:
+def _path_stop(penalty: float) -> int:
+    """Number of paths at which ``100 - penalty * (paths - 1)`` has reached 0."""
+    if penalty <= 0:
         return 1
-    return 1 + math.ceil(100.0 / cfg.AFFORDABLE_PATH_PENALTY)
+    return 1 + math.ceil(100.0 / penalty)
 
 
 def compute_metrics(
@@ -140,14 +145,27 @@ def compute_metrics(
 
     is_reachable = dist[spec.target] != float("inf")
     shortest_cost = dist[spec.target] if is_reachable else None
-    sp = shortest_paths.all_shortest_paths(dist, edges, spec.source, spec.target)
 
-    attack_paths = shortest_paths.all_attack_paths(
-        graph, spec.source, spec.target, cap=ATTACK_PATH_CAP
+    # For the report: list the paths. One path more than the cap shows whether
+    # the list is complete.
+    sp = shortest_paths.all_shortest_paths(
+        dist, edges, spec.source, spec.target, cap=ATTACK_PATH_CAP + 1
     )
-    affordable_stop = _affordable_path_stop(cfg)
+    attack_paths = shortest_paths.all_attack_paths(
+        graph, spec.source, spec.target, cap=ATTACK_PATH_CAP + 1
+    )
+    sp_capped = len(sp) > ATTACK_PATH_CAP
+    attack_capped = len(attack_paths) > ATTACK_PATH_CAP
+    sp, attack_paths = sp[:ATTACK_PATH_CAP], attack_paths[:ATTACK_PATH_CAP]
+
+    # For the score: count only until the sub-score has reached 0.
+    affordable_stop = _path_stop(cfg.AFFORDABLE_PATH_PENALTY)
     num_affordable = shortest_paths.count_paths_within_budget(
         graph, spec.source, spec.target, cfg.ATTACKER_BUDGET, affordable_stop
+    )
+    exposure_stop = _path_stop(cfg.ATTACK_PATH_PENALTY)
+    num_exposure = shortest_paths.count_paths_within_budget(
+        graph, spec.source, spec.target, math.inf, exposure_stop
     )
 
     max_k, disjoint = connectivity.max_vertex_disjoint_paths(
@@ -201,7 +219,11 @@ def compute_metrics(
         vertex_split_cut_size=None if adjacent else int(split_cut_value),
         exhaustive_cut_size=exhaustive_size,
         source_target_adjacent=adjacent,
-        attack_paths_capped=len(attack_paths) >= ATTACK_PATH_CAP,
+        attack_paths=attack_paths,
+        attack_paths_capped=attack_capped,
+        shortest_paths_capped=sp_capped,
+        num_exposure_paths=num_exposure,
+        exposure_paths_capped=num_exposure >= exposure_stop,
         num_affordable_paths=num_affordable,
         affordable_paths_capped=num_affordable >= affordable_stop,
         attacker_budget=cfg.ATTACKER_BUDGET,
@@ -237,7 +259,6 @@ def compute_score(
     affordable_score = _clamp(
         100.0 - cfg.AFFORDABLE_PATH_PENALTY * max(0, metrics.num_affordable_paths - 1)
     )
-    at_least = "at least " if metrics.affordable_paths_capped else ""
 
     # 3. Mitigation effort: smaller min vertex cut -> higher score. With a direct
     # source -> target edge no vertex cut exists, so this is the worst case.
@@ -255,7 +276,7 @@ def compute_score(
 
     # 4. Exposure: fewer total attack paths -> higher score.
     exposure_score = _clamp(
-        100.0 - cfg.ATTACK_PATH_PENALTY * max(0, metrics.num_attack_paths - 1)
+        100.0 - cfg.ATTACK_PATH_PENALTY * max(0, metrics.num_exposure_paths - 1)
     )
 
     components = [
@@ -265,7 +286,8 @@ def compute_score(
         ),
         ScoreComponent(
             "Affordable paths", affordable_score, cfg.WEIGHT_AFFORDABLE_PATHS,
-            f"{at_least}{metrics.num_affordable_paths} path(s) cost at most "
+            f"{_at_least(metrics.affordable_paths_capped)}"
+            f"{metrics.num_affordable_paths} path(s) cost at most "
             f"{metrics.attacker_budget:g}",
         ),
         ScoreComponent(
@@ -274,7 +296,8 @@ def compute_score(
         ),
         ScoreComponent(
             "Exposure", exposure_score, cfg.WEIGHT_EXPOSURE,
-            f"{metrics.num_attack_paths} attack path(s)",
+            f"{_at_least(metrics.exposure_paths_capped)}"
+            f"{metrics.num_exposure_paths} attack path(s)",
         ),
     ]
     score = sum(c.score * c.weight for c in components)
@@ -316,18 +339,16 @@ def _build_findings(spec: GraphSpec, metrics: SecurityMetrics,
 
     if metrics.num_shortest_paths > 1:
         findings.append(
+            f"{_at_least(metrics.shortest_paths_capped)}"
             f"{metrics.num_shortest_paths} distinct shortest {kind.path_term}s "
             f"tie for the minimum cost -- the {kind.threat_term} has equally "
             f"cheap alternatives."
         )
 
     if metrics.num_attack_paths > 3:
-        count = (
-            f"at least {metrics.num_attack_paths}"
-            if metrics.attack_paths_capped else str(metrics.num_attack_paths)
-        )
         findings.append(
-            f"High path multiplicity: {count} distinct "
+            f"High path multiplicity: {_at_least(metrics.attack_paths_capped)}"
+            f"{metrics.num_attack_paths} distinct "
             f"{kind.path_term}s exist. Consider network segmentation to prune "
             f"routes."
         )

@@ -35,9 +35,10 @@ from typing import List
 import networkx as nx
 
 from .builder import build_digraph
+from .connectivity import single_points_of_failure
 from .domains import get_kind
 from .models import GraphSpec, NodeVulnerability, SecurityMetrics, VulnerabilityReport
-from .shortest_paths import all_attack_paths, bellman_ford
+from .shortest_paths import bellman_ford, vertices_on_shortest_paths
 
 _INF = float("inf")
 
@@ -59,10 +60,11 @@ def _severity(score: float, reachable: bool) -> str:
 
 def _reasons(v: "NodeVulnerability", kind, metrics: SecurityMetrics) -> None:
     """Fill ``v.reasons`` with domain-aware plain-language explanations."""
+    capped = metrics.attack_paths_capped
     if v.on_all_paths:
         v.reasons.append(
             f"single point of failure: appears on every {kind.path_term} "
-            f"({metrics.num_attack_paths} total)"
+            f"({'at least ' if capped else ''}{metrics.num_attack_paths} total)"
         )
     if v.in_min_cut:
         v.reasons.append(
@@ -78,8 +80,10 @@ def _reasons(v: "NodeVulnerability", kind, metrics: SecurityMetrics) -> None:
             f"critical chokepoint (betweenness {v.betweenness:.2f})"
         )
     if v.path_coverage >= 0.5:
+        share = f"{v.path_coverage * 100:.0f}% of all {kind.path_term}s"
         v.reasons.append(
-            f"carries {v.path_coverage * 100:.0f}% of all {kind.path_term}s"
+            f"carries about {share} (estimate from the first "
+            f"{metrics.num_attack_paths} found)" if capped else f"carries {share}"
         )
     if v.reachable and v.dist_from_source is not None:
         v.reasons.append(
@@ -111,21 +115,21 @@ def compute_vulnerabilities(
     betweenness = nx.betweenness_centrality(graph, weight="weight", normalized=True)
 
     # Membership of the cheapest attack path(s).
-    shortest_nodes = set()
-    for p in metrics.shortest_paths:
-        shortest_nodes.update(p)
+    shortest_nodes = vertices_on_shortest_paths(dist, edges, spec.target)
 
-    # Path coverage + single-point-of-failure, over ALL simple s-t paths.
-    attack_paths = all_attack_paths(graph, spec.source, spec.target)
+    # Single points of failure are computed exactly, by removing each vertex.
+    # They must not come from the path list: when it is capped, the listed paths
+    # may all share a vertex by chance.
+    spof = single_points_of_failure(graph, spec.source, spec.target)
+
+    # Path coverage over the listed simple s-t paths. This is the exact share
+    # unless the list is capped; the report then calls it an estimate.
+    attack_paths = metrics.attack_paths
     path_count = len(attack_paths)
     coverage = {n: 0 for n in spec.vertices}
     for p in attack_paths:
         for n in set(p):
             coverage[n] += 1
-    on_all = {
-        n: (path_count > 0 and coverage[n] == path_count and n not in (spec.source, spec.target))
-        for n in spec.vertices
-    }
 
     # Largest finite distance from the source, used to normalise "ease".
     reachable_dists = [d for d in dist.values() if d != _INF and d > 0]
@@ -155,7 +159,7 @@ def compute_vulnerabilities(
         in_cut = n in min_cut
 
         # Rule-based severity floors (guarantee intuitive bands).
-        if on_all[n]:
+        if n in spof:
             score = max(score, 90.0)
         elif in_cut:
             score = max(score, 70.0)
@@ -173,7 +177,7 @@ def compute_vulnerabilities(
             betweenness=b,
             path_coverage=cov,
             on_shortest_path=on_sp,
-            on_all_paths=on_all[n],
+            on_all_paths=n in spof,
             in_min_cut=in_cut,
             score=score,
             severity=sev,
@@ -185,10 +189,10 @@ def compute_vulnerabilities(
     hotspots.sort(
         key=lambda v: (v.reachable, v.score, v.betweenness), reverse=True
     )
-    has_spof = any(v.on_all_paths for v in hotspots)
 
     return VulnerabilityReport(
         hotspots=hotspots,
         attack_path_count=path_count,
-        has_single_point_of_failure=has_spof,
+        has_single_point_of_failure=bool(spof),
+        path_shares_estimated=metrics.attack_paths_capped,
     )

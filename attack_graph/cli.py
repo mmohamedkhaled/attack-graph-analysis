@@ -144,11 +144,11 @@ def print_report(report: SecurityReport) -> None:
         print(f"  Target '{spec.target}' is UNREACHABLE from '{spec.source}'.")
     else:
         print(f"  Shortest attack cost  d(s, t) = {m.shortest_path_cost:g}")
-        print(f"  Tied shortest paths   = {m.num_shortest_paths}")
+        capped = " (cap reached; lower bound)" if m.shortest_paths_capped else ""
+        print(f"  Tied shortest paths   = {m.num_shortest_paths}{capped}")
         for i, p in enumerate(m.shortest_paths, 1):
             print(f"     {i}. {_short_path(p)}")
-        capped = " (enumeration cap reached; lower bound)" \
-            if m.attack_paths_capped else ""
+        capped = " (cap reached; lower bound)" if m.attack_paths_capped else ""
         print(f"  Total attack paths    = {m.num_attack_paths}{capped}")
 
     cvss_edges = [e for e in spec.edges if e.cvss]
@@ -205,6 +205,11 @@ def print_report(report: SecurityReport) -> None:
         if vr.has_single_point_of_failure:
             print("  *** SINGLE POINT OF FAILURE DETECTED: a node sits on "
                   "EVERY route. ***")
+        if vr.path_shares_estimated:
+            print(f"  Note: there are more than {vr.attack_path_count} "
+                  f"{kind.path_term}s. The share that each node carries is an\n"
+                  "  estimate from the first ones found, and the ranking uses it. "
+                  "Single points of\n  failure are exact.")
         severe = [v for v in vr.hotspots if v.reachable][:6]
         for v in severe:
             tags = []
