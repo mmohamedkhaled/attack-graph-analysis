@@ -1,26 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Mohamed Khaled <mohamedabdelfatah572@aucegypt.edu>
 # SPDX-License-Identifier: MIT
 
-"""Pluggable network *domains* -- the heart of the toolkit's generality.
+"""Words used in the reports (optional).
 
-The package is a **security-analysis toolkit for arbitrary weighted directed
-networks**. The graph engine (Bellman-Ford, Menger, composite scoring) is
-completely domain-agnostic: it only needs vertices, weighted edges, and two
-endpoints. What changes between applications is the *vocabulary* used to
-explain the results -- a transport network has "junctions" and "routes", a
-supply chain has "facilities" and "lanes", an IT attack graph has
-"vulnerabilities" and "exploits".
-
-A :class:`NetworkKind` bundles that vocabulary. Registering a new domain is
-just adding an entry to :data:`NETWORK_KINDS` -- no algorithm code changes.
-The same engine then analyses cyber networks, road systems, supply chains,
-and social graphs with identical, security-focused conclusions expressed in
-each domain's own terms.
-
-The unifying idea: no matter the network, we ask the same security questions
--- *what is the cheapest way for a threat to travel from an entry point to a
-critical asset, and what is the smallest set of nodes whose removal defends
-it?*
+The package is about security, and ``"security"`` is the default. A graph can set
+``"kind"`` to another code in :data:`NETWORK_KINDS`, and the report then uses the
+words of that field, such as "junction" and "route" for a road network. The
+analysis and the score are the same for every kind.
 """
 
 from __future__ import annotations

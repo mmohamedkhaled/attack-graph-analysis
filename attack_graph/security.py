@@ -311,10 +311,8 @@ def _build_findings(spec: GraphSpec, metrics: SecurityMetrics,
                     components: List[ScoreComponent]) -> List[str]:
     """Produce plain-language security findings using the network's vocabulary.
 
-    The analysis is identical for every domain; the :class:`NetworkKind`
-    supplies the words ("junction" vs "vulnerability", "route" vs "attack
-    path") so the findings read naturally for transport, supply-chain,
-    social, and cyber networks alike.
+    The words come from the graph's ``kind`` (see :mod:`attack_graph.domains`);
+    the analysis does not depend on it.
     """
     findings: List[str] = []
     kind = get_kind(spec.kind)

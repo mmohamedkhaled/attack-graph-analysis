@@ -6,8 +6,7 @@
 
 The first part proves that the package imports, that ``argparse`` builds
 without errors, and that the canonical entry points (``--version``, ``--help``)
-exit cleanly. This is the contract Kali/Debian's ``autopkgtest`` pipeline relies
-on for a freshly built package.
+exit cleanly.
 
 The second part runs the commands listed in DETAILS.md and checks the outputs
 given there. It calls ``main()`` directly, which is fast and counts for coverage.
@@ -67,7 +66,7 @@ def test_parser_has_documented_flags() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Subprocess: the actual installed entry point (what Debian ships).
+# Subprocess: the actual entry point.
 # --------------------------------------------------------------------------- #
 def _run(args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -129,7 +128,6 @@ def _score_line(out: str) -> str:
     "args, cost, score, text",
     [
         (["graphs/campus.json"], "11", "56.13 (C)", "4 path(s) cost at most 12"),
-        (["graphs/transport_road.json"], "17", "79.6 (B)", "on the cheapest route"),
         (["graphs/campus_cvss.json"], "17.8794", "77.8 (B)", "CVSS AV:N/AC:L/PR:L/UI:N"),
         (["--construct", "3-tier-webapp"], "9", "60.15 (C)", "Access    : none"),
         (["--discover", "discovery/foothold_web.json"], "6", "59.45 (C)",
@@ -157,14 +155,25 @@ def test_dir_prints_the_readme_table(aga, repo_root: Path) -> None:
     assert code == 0
     readme = (repo_root / "README.md").read_text(encoding="utf-8")
     table = readme[readme.index("Graph    "):readme.index("Legend: #sh")].splitlines()
-    assert len(table) == 12  # header, line, nine graphs, blank line
+    assert len(table) == 9  # header, line, six graphs, blank line
     for line in table:
         assert line in out.splitlines()
 
 
+def test_kind_changes_only_the_words(aga, tmp_path: Path, repo_root: Path) -> None:
+    data = json.loads((repo_root / "graphs" / "campus.json").read_text("utf-8"))
+    path = tmp_path / "road.json"
+    path.write_text(json.dumps({**data, "kind": "transport"}), encoding="utf-8")
+    code, out = aga(str(path), "--no-plot")
+    assert code == 0
+    assert _score_line(out) == "56.13 (C)"  # the same as campus.json
+    assert "on the cheapest route" in out and "attack path" not in out.split(
+        "FINDINGS")[1]
+
+
 def test_list_commands(aga) -> None:
     code, out = aga("--list")
-    assert code == 0 and out.count(".json") == 9
+    assert code == 0 and out.count(".json") == 6
     code, out = aga("--list-templates")
     assert code == 0 and out.count("(template)") == 3
 

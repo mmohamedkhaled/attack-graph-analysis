@@ -41,9 +41,8 @@ target. Weights must be positive and finite, and each edge may be listed only on
 ```
 
 An edge can be an object with a `weight`, a `[u, v, w]` triple, or an object with a
-`cvss` vector. An optional `"kind"` field (`security`, `transport`,
-`supply-chain`, `social`) only changes the words used in the report; the maths is
-the same for every kind.
+`cvss` vector. An optional `"kind"` field changes the words used in the report, not the
+analysis; see [domains.py](attack_graph/domains.py).
 
 ## Shortest paths
 
@@ -178,18 +177,23 @@ reachability is tested again. Fixed rules then set a lowest severity: on every p
 gives at least Critical, in the chosen minimum cut at least High, on a shortest path
 at least Medium.
 
-First entries of `aga graphs/transport_road.json --no-plot`:
+First entries of `aga graphs/campus.json --no-plot`:
 
 ```
-  High      j5     (score  70.0) [MIN-CUT, ON-CHEAPEST-ROUTE]  east junction
-             - in the minimum defense set -- closing it severs every route
-             - on the cheapest route (first to traverse)
-             - critical chokepoint (betweenness 0.12)
-             - carries 75% of all routes
-             - reached at a cost of 14 (travel distance / time) from the origin
-  High      j6     (score  70.0) [MIN-CUT]  bypass junction
-             - in the minimum defense set -- closing it severs every route
-             - reached at a cost of 18 (travel distance / time) from the origin
+  High      v7     (score  70.0) [MIN-CUT, ON-CHEAPEST-ROUTE]  backup gateway
+             - in the minimum defense set -- patching it severs every attack path
+             - on the cheapest attack path (first to compromise)
+             - reached at a cost of 8 (exploit cost) from the attacker entry point
+  High      v6     (score  70.0) [MIN-CUT, ON-CHEAPEST-ROUTE]  application server
+             - in the minimum defense set -- patching it severs every attack path
+             - on the cheapest attack path (first to compromise)
+             - carries 60% of all attack paths
+             - reached at a cost of 10 (exploit cost) from the attacker entry point
+  Medium    v4     (score  51.2) [ON-CHEAPEST-ROUTE]  internal pivot host
+             - on the cheapest attack path (first to compromise)
+             - critical chokepoint (betweenness 0.17)
+             - carries 80% of all attack paths
+             - reached at a cost of 5 (exploit cost) from the attacker entry point
 ```
 
 ## Graphs from partial knowledge
@@ -239,7 +243,7 @@ Run these from the repository root, after `source .venv/bin/activate`. Without
 |---|---|
 | `aga graphs/campus.json --no-plot` | cost 11, score 56.13 (C) |
 | `aga --dir graphs/ --no-plot` | the results table in the README |
-| `aga --list` | the 9 preset graphs |
+| `aga --list` | the 6 preset graphs |
 | `aga --explain-cvss "AV:N/AC:L/PR:N/UI:R"` | edge weight 3.51 |
 | `aga --list-templates` | 3 templates |
 | `aga --construct 3-tier-webapp --no-plot` | cost 9, score 60.15 (C) |
@@ -309,7 +313,7 @@ attack_graph/          the package
   vulnerabilities.py     per node hotspot ranking
   construction.py        graphs from partial knowledge (observed or inferred)
   probes/                WiFi and nmap input
-  domains.py             wording for security, transport, supply chain, social
+  domains.py             words used in the report
   graph_io.py, export.py JSON load and save; GraphML, DOT and JSON export
   visualization.py       Matplotlib plots
   cli.py                 the aga command
@@ -319,6 +323,5 @@ discovery/             synthetic discovery, WiFi and nmap samples
 course_project/        reproduction.py and figure.png for the original campus example
 scripts/               reproduce.sh (one command reproduction), score_changes.py
 tests/                 pytest suite
-debian/, completions/, aga.1, aga.desktop   Debian packaging, shell completion, man page
 analyze.py             same as running aga, for use inside the repository
 ```

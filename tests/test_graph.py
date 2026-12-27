@@ -87,7 +87,7 @@ def test_weight_monotonic_with_difficulty() -> None:
 
 # --------------------------------------------------------------------------- #
 # Bundled presets (package data) -- the bare `aga` default must work even when
-# there is no ./graphs directory, e.g. for a pipx/pip/Debian install.
+# there is no ./graphs directory, e.g. for a pipx or pip install.
 # --------------------------------------------------------------------------- #
 def test_bundled_default_preset_exists() -> None:
     from attack_graph.cli import _bundled_dir, _default_preset

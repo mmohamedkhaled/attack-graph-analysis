@@ -114,20 +114,3 @@ nmap_*.xml
 # Local graph / construction configs that may contain real hostnames.
 graphs/_local_*.json
 discovery/_local_*.json
-
-# Debian packaging build artefacts (when building .deb locally).
-*.deb
-*.changes
-*.buildinfo
-*.dsc
-*.tar.gz
-*.tar.xz
-debian/.debhelper/
-debian/debhelper-build-stamp
-debian/files
-debian/aga.substvars
-debian/aga/
-debian/tmp/
-
-# Built man page / docs
-*.1.gz

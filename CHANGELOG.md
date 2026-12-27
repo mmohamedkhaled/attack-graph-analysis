@@ -16,8 +16,8 @@ longer raise the score. In 0.1.0 this failed in two cases:
   replaced by "Affordable paths": the number of simple paths that cost at most a
   fixed attacker budget (12). Tied shortest paths are still reported.
 
-New scores: campus 56.13 (was 68.63), social influence 67.52 (was 73.77), supply
-chain 77.8 (was 71.55). The other six presets are unchanged.
+The campus graph now scores 56.13 (was 68.63). The scores of the other presets that
+are still included did not change.
 
 ### Fixed
 - The path search could take exponential time in a dead end, even to find one path.
@@ -89,6 +89,9 @@ chain 77.8 (was 71.55). The other six presets are unchanged.
 - `discovery/nmap_sample.xml`: synthetic nmap sample (documentation IPs).
 
 ### Removed
+- `debian/`, `completions/`, `aga.desktop` and the man page `aga.1`.
+- The transport, supply chain and social example graphs, and the "Kind" column of
+  the comparison table. The `kind` field still works for your own graphs.
 - `paper/paper.pdf` (the original course project report).
 - Unused helpers `probes.nmap._looks_like_path` and
   `shortest_paths.path_cost`.

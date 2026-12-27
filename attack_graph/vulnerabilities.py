@@ -23,9 +23,6 @@ A node that is **both cheap to reach and highly critical** is the worst
 vulnerability, so each node is given a 0-100 vulnerability score and a
 severity (Critical / High / Medium / Low), together with plain-language
 reasons in the network domain's own vocabulary.
-
-The same detector runs unchanged on cyber, transport, supply-chain, and
-social networks -- "where is the vulnerability" is a universal question.
 """
 
 from __future__ import annotations

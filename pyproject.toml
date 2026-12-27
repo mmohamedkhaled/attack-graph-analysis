@@ -21,7 +21,7 @@ maintainers = [
 keywords = [
     "attack-graph", "security", "graph-theory", "bellman-ford",
     "menger", "vulnerability", "cvss", "nmap", "wifi",
-    "penetration-testing", "kali-linux",
+    "penetration-testing",
 ]
 
 classifiers = [
@@ -43,7 +43,7 @@ classifiers = [
 
 # Hard runtime deps ONLY. networkx is the engine; matplotlib is optional
 # (see [project.optional-dependencies] -> plot) so the base CLI is headless
-# and lightweight, which matters for Kali/Debian packaging.
+# and lightweight.
 dependencies = [
     "networkx>=3.0",
 ]

@@ -73,8 +73,8 @@ from attack_graph.weights import (
 
 # Resolve presets from the *bundled* package data (attack_graph/data/) so the
 # command works identically whether run in-repo (python3 analyze.py), installed
-# via pip/pipx, or packaged by Debian/Kali. A ./graphs directory in the current
-# working directory takes precedence, which keeps in-repo development natural.
+# or via pip/pipx. A ./graphs directory in the current working directory takes
+# precedence, which keeps in-repo development natural.
 def _bundled_dir(subpath: str) -> Optional[Path]:
     """Return a path under the bundled ``attack_graph/data`` tree, if present."""
     try:
@@ -231,7 +231,7 @@ def print_comparison(reports: List[SecurityReport]) -> None:
     """Print a compact comparison table for several graphs."""
     print(_box("COMPARISON  --  all analysed graphs"))
     header = (
-        f"{'Graph':<26} {'Kind':<14} {'Reach':<6} {'d(s,t)':>7} {'#sh':>4} "
+        f"{'Graph':<30} {'Reach':<6} {'d(s,t)':>7} {'#sh':>4} "
         f"{'#atk':>5} {'|C*|':>5} {'Score':>7} {'Grade':>5}"
     )
     print(header)
@@ -242,15 +242,13 @@ def print_comparison(reports: List[SecurityReport]) -> None:
         cost = f"{m.shortest_path_cost:g}" if m.is_reachable else "-"
         cut = "none" if m.min_vertex_cut_size is None else m.min_vertex_cut_size
         print(
-            f"{r.spec.name[:26]:<26} {r.spec.kind:<14} {reach:<6} {cost:>7} "
+            f"{r.spec.name[:30]:<30} {reach:<6} {cost:>7} "
             f"{m.num_shortest_paths:>4} {m.num_attack_paths:>5} "
             f"{cut:>5} {r.score:>7} {r.grade:>5}"
         )
     print()
     print("Legend: #sh = #shortest paths | #atk = #attack paths | "
           "|C*| = min vertex cut")
-    print("All domains are analysed by the same security engine "
-          "(Bellman-Ford + Menger + composite score).")
     print()
 
 
